@@ -1,0 +1,827 @@
+/* =========================================================
+   1. リセット・基本（変数・body・全体に効くルール）
+   ========================================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --border: #dfe3e8;
+  --text: #20252b;
+  --muted: #69727d;
+  --accent: #4f6bed;
+  --accent-light: #eef1ff;
+  --danger: #d64545;
+  --canvas: #ffffff;
+}
+
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Hiragino Sans", "Yu Gothic", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+button, input, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================
+   2. ヘッダー・ツールバー
+   ========================================================= */
+
+.header {
+  height: 58px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 18px;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.logo span {
+  color: var(--accent);
+}
+
+/* 左のパネル（基本操作など）を隠す／表示するボタン */
+.header .sidebar-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.header .sidebar-toggle:hover {
+  background: #eceef3;
+  color: #374151;
+}
+
+.header .sidebar-toggle.active {
+  color: var(--accent);
+}
+
+/* ボタンのまとまり（戻す系／JSON／PDF）と、その間の縦線 */
+.tb-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tb-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* アイコンの右に文字を置いた、角丸のボタン */
+.tb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.tb-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.tb-btn:hover:not(:disabled) {
+  background: #f1f3f6;
+}
+
+.tb-btn.tb-danger {
+  color: var(--danger);
+}
+
+.tb-btn.tb-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.tb-btn.tb-primary:hover:not(:disabled) {
+  background: #3e59d4;
+}
+
+.tb-btn.tb-dark {
+  background: #2540b0;
+  border-color: #2540b0;
+  color: white;
+}
+
+.tb-btn.tb-dark:hover:not(:disabled) {
+  background: #1d3394;
+}
+
+.tb-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* 操作ガイドを開くボタン */
+.guide-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: white;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.guide-btn:hover {
+  background: #f1f3f6;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.save-status {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* =========================================================
+   3. 左のパネル（ツールレール・問題リスト）
+   ========================================================= */
+
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+
+.sidebar {
+  width: 104px;
+  flex-shrink: 0;
+  padding: 6px 8px 14px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.sidebar.collapsed {
+  display: none;
+}
+
+.rail-caption {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 12px 2px 5px;
+  letter-spacing: 0.04em;
+}
+
+.rail-caption:first-child {
+  margin-top: 4px;
+}
+
+.rail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 5px 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  border-radius: 9px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.rail-btn span {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.rail-btn:hover {
+  background: var(--accent-light);
+}
+
+.rail-btn.active {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rail-btn.active span {
+  color: var(--accent);
+}
+
+#edgeStyleBtn,
+#edgeDashedBtn {
+  font-size: 11px;
+}
+
+/* 看護問題の候補を出すパネル（レールの右に重なって開く） */
+.problem-panel {
+  position: absolute;
+  left: 104px;
+  top: 0;
+  bottom: 0;
+  width: 260px;
+  z-index: 8;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  box-shadow: 6px 0 18px rgba(0,0,0,0.08);
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.search-box {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+  font-size: 13px;
+}
+
+.search-box:focus {
+  border-color: var(--accent);
+}
+
+.problem-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.problem-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: #fafbfc;
+  border-radius: 7px;
+  padding: 8px 9px;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.problem-item:hover {
+  background: var(--accent-light);
+  border-color: #cbd3ff;
+}
+
+.problem-item .star {
+  color: #e3a91a;
+  width: 15px;
+}
+
+.problem-item .star.empty {
+  color: #b5bbc3;
+}
+
+.problem-category {
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: auto;
+}
+
+/* =========================================================
+   4. キャンバスと、その上に浮かぶ部品
+   ========================================================= */
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  background: #e9edf2;
+}
+
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background-color: transparent;
+  cursor: default;
+}
+
+/* 画面上部の操作バー（ボックス／矢印を選んだときに出る） */
+.context-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 330px);
+}
+
+.cb-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: nowrap;
+  background: rgba(255,255,255,0.97);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 4px 6px;
+  box-shadow: 0 3px 14px rgba(0,0,0,0.10);
+}
+
+.cb-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0 6px 0 4px;
+}
+
+.cb-hint {
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--muted);
+  padding: 0 6px;
+}
+
+.cb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+.cb-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cb-btn:hover {
+  background: var(--accent-light);
+}
+
+/* 画面左上の案内（ダブルクリックでボックス作成／別のボックスをクリックすると矢印作成） */
+.selection-info {
+  position: absolute;
+  bottom: 12px; /* 上に置くと、用紙の左上（PDF出力範囲の説明）に重なるため下に置く */
+  left: 12px;
+  padding: 7px 10px;
+  background: rgba(255,255,255,0.94);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.zoom-controls {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+}
+
+/* 白い丸みのある台（拡大縮小と全体表示を1つにまとめたもの） */
+.zoom-pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.10);
+}
+
+.zoom-pill svg {
+  width: 16px;
+  height: 16px;
+}
+
+.zoom-icon {
+  display: flex;
+  padding: 0 4px;
+  color: var(--text);
+}
+
+.zoom-pill button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+}
+
+.zoom-pill button:hover {
+  background: #f1f3f6;
+}
+
+/* 拡大縮小と全体表示の間の縦線（ヘッダーの縦線と同じ色） */
+.zoom-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.zoom-label {
+  min-width: 45px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Shift+ドラッグで拡大、Ctrl+ドラッグで範囲選択のときの枠 */
+.zoom-marquee {
+  position: absolute;
+  display: none;
+  border: 1.5px dashed var(--accent);
+  background: rgba(79, 107, 237, 0.12);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.zoom-marquee.select-mode {
+  border-color: #e3a021;
+  background: rgba(227, 160, 33, 0.12);
+}
+
+.marquee-corner-dot {
+  position: absolute;
+  display: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e3a021;
+  border: 1.5px solid white;
+  box-shadow: 0 0 0 1px #e3a021;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.zoom-marquee.select-mode .marquee-corner-dot {
+  display: block;
+}
+
+.marquee-corner-dot.corner-nw { left: 0; top: 0; }
+.marquee-corner-dot.corner-ne { left: 100%; top: 0; }
+.marquee-corner-dot.corner-sw { left: 0; top: 100%; }
+.marquee-corner-dot.corner-se { left: 100%; top: 100%; }
+
+/* 矢印付きボックス：相手のボックスを選んでもらう間の案内 */
+.pick-banner {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  z-index: 60;
+  display: none;
+  pointer-events: none;
+}
+
+.pick-banner button {
+  margin-left: 8px;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pick-banner button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.pick-banner.show {
+  display: block;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%) translateY(15px);
+  opacity: 0;
+  pointer-events: none;
+  background: #242932;
+  color: white;
+  border-radius: 8px;
+  padding: 10px 15px;
+  font-size: 12px;
+  transition: 0.2s;
+  z-index: 30;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* =========================================================
+   5. フッター
+   ========================================================= */
+
+.footer {
+  height: 34px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 18px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* =========================================================
+   6. モーダル（ダイアログ類）
+   ========================================================= */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.modal-backdrop.show {
+  display: flex;
+}
+
+.modal {
+  width: min(430px, calc(100vw - 30px));
+  background: white;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 15px 50px rgba(0,0,0,0.18);
+}
+
+.modal h2 {
+  font-size: 17px;
+  margin: 0 0 15px;
+}
+
+.modal label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.modal textarea,
+.modal input[type="text"],
+.modal .rich-text-input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+}
+
+.modal textarea:focus,
+.modal input[type="text"]:focus,
+.modal .rich-text-input:focus {
+  border-color: var(--accent);
+}
+
+.modal .rich-text-input {
+  min-height: 80px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  color: #000000;
+}
+
+.modal .rich-text-input:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+}
+
+.text-color-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.color-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: white;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.color-btn-red {
+  color: #e04b4b;
+}
+
+.color-btn-blue {
+  color: #3b6fe0;
+}
+
+.color-btn.active {
+  border-color: currentColor;
+  background: currentColor;
+  color: white !important;
+}
+
+.modal-message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.modal-actions button {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 7px;
+  padding: 8px 15px;
+}
+
+.modal-actions .confirm {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.modal-actions .confirm.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+/* 操作ガイド（ボタンで開く説明の一覧） */
+.guide-modal {
+  width: min(720px, calc(100vw - 30px));
+  max-height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+}
+
+.guide-body {
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text);
+  padding-right: 6px;
+}
+
+/* =========================================================
+   7. 画面が狭いとき（必ずファイルの最後）
+   ========================================================= */
+
+@media (max-width: 800px) {
+  .logo {
+    font-size: 14px;
+  }
+
+  .header {
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .tb-group {
+    gap: 6px;
+  }
+
+  .tb-btn {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+
+  .tb-sep {
+    display: none;
+  }
+
+  .save-status {
+    display: none;
+  }
+}
+
+/* 自動配置の事前選択バナーは、上の選択ツールバーと重ならないよう下側に出す */
+#layoutPrepBanner {
+  top: auto;
+  bottom: 96px;
+}
+
+#layoutPrepBanner {
+  pointer-events: auto;
+}
+
+/* クリックした場所に出る「貼り付け」ボタン（コピーしたあと、空白をクリックしたときだけ） */
+.paste-float {
+  position: absolute;
+  z-index: 7;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text, #242932);
+  font-size: 13px;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+.paste-float:hover {
+  background: #f1f4f9;
+}
+
+.paste-float[hidden] {
+  display: none;
+}

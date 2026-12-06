@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>看護関連図メーカー</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <button type="button" id="toggleSidebarBtn" class="sidebar-toggle" title="基本操作（左のパネル）を隠す／表示する" aria-label="左のパネルを隠す／表示する">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.5"/><line x1="9.5" y1="4.5" x2="9.5" y2="19.5"/><line x1="5.6" y1="9" x2="7.2" y2="9"/><line x1="5.6" y1="12" x2="7.2" y2="12"/></svg>
+    </button>
+    <div class="logo">看護<span>関連図</span>メーカー</div>
+
+    <div class="tb-group">
+      <button type="button" id="undoBtn" class="tb-btn" title="元に戻す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>戻す</span></button>
+      <button type="button" id="redoBtn" class="tb-btn" title="やり直す"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span>やり直す</span></button>
+      <button type="button" id="deleteBtn" class="tb-btn tb-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span>削除</span></button>
+      <button type="button" id="clearBtn" class="tb-btn tb-danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 3 10.5 11.5"/><path d="m8.5 10 5.5 5.5c-1.5 3-5 5-10 5 1-1.5 1.5-3.5 1.5-5.5 0-1.8 1.4-3.2 3-5Z"/></svg><span>全消去</span></button>
+      <button type="button" id="autoLayoutBtn" class="tb-btn tb-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M6.5 6.5 10.4 10.4M17.5 6.5l-3.9 3.9M6.5 17.5l3.9-3.9M17.5 17.5l-3.9-3.9"/></svg><span>自動配置</span></button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="save-status" id="saveStatus">未保存</div>
+
+    <button type="button" id="guideBtn" class="guide-btn" title="操作ガイド" aria-label="操作ガイド">？</button>
+
+    <div class="tb-sep"></div>
+
+    <div class="tb-group">
+      <button type="button" id="saveJsonBtn" class="tb-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg><span>JSON保存</span></button>
+      <button type="button" id="loadJsonBtn" class="tb-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="m7.5 9.5 4.5-4.5 4.5 4.5"/><path d="M5 19h14"/></svg><span>JSON読込</span></button>
+    </div>
+
+    <div class="tb-sep"></div>
+
+    <div class="tb-group">
+      <button type="button" id="pdfBtn" class="tb-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v13H6Z"/><path d="M14 3v5h5"/><path d="M9.5 13h6M9.5 17h6"/></svg><span>PDF保存</span></button>
+      <button type="button" id="pdfOverwriteBtn" class="tb-btn tb-dark" title="直前にPDF保存したファイルへ上書きします" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5Z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6" rx="1"/></svg><span>上書き保存</span></button>
+    </div>
+
+    <input type="file" id="jsonFileInput" accept=".json" hidden />
+  </header>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- 左のツールレール（用途ごとに縦に並べる） -->
+    <aside class="sidebar">
+      <div class="rail-caption">作る</div>
+      <button class="rail-btn" id="addNodeBtn" title="ボックスを新しく作ります">＋<span>ボックス</span></button>
+      <button class="rail-btn" id="addArrowBoxBtn" title="押して置きたい場所をクリック → 文字入力 → 矢印の相手のボックスをクリック">⇦<span>矢印付き<br>ボックス</span></button>
+      <button class="rail-btn" id="drawArrowBtn" title="始点のボックスを選んでから押す → 切り替えポイントを順にクリック → 最後に終点のボックスをクリック">➡<span>矢印を作る</span></button>
+      <button class="rail-btn" id="bendPointBtn" title="矢印を選んでから押すと、その矢印の切り替えポイント（折れ位置）を指定し直せます">●<span>切り替え<br>ポイント</span></button>
+
+      <div class="rail-caption">選ぶ・動かす</div>
+      <button class="rail-btn" id="multiSelectBtn" title="オンの間は、ボックスをクリックするたびに選択へ追加／解除（Shiftを押さなくてよい）。もう一度押すと解除">☑<span>複数選択</span></button>
+      <button class="rail-btn" id="rangeMoveBtn" title="オンにして範囲を囲むと、囲んだ中のボックスと矢印をまとめて動かせます（もう一度押すと解除）">✥<span>範囲を囲んで<br>移動</span></button>
+      <button class="rail-btn" id="selectEverythingBtn" title="PDF出力範囲の中のボックスと矢印をすべて選択します">🔲<span>PDF範囲内を<br>全選択</span></button>
+      <button class="rail-btn" id="selectPageRectBtn" title="PDF出力範囲の中のボックスをすべて選択します">🔲<span>PDF範囲内の<br>ボックス全選択</span></button>
+
+      <div class="rail-caption">矢印・表示</div>
+      <button class="rail-btn" id="edgeStyleBtn" title="矢印の形を、直線／直角（縦横に曲がる）で切り替えます">📐 矢印：直角</button>
+      <button class="rail-btn" id="edgeDashedBtn">━ 矢印：実線</button>
+      <button class="rail-btn" id="boxFramesBtn" title="すべてのボックスの枠を薄い点線で表示（もう一度押すと解除）。ボックスを置ける空きの確認用">⬚<span>ボックスの<br>枠を表示</span></button>
+
+      <div class="rail-caption">文字サイズ</div>
+      <button class="rail-btn" id="fontDownAllBtn" title="PDF範囲内のすべてのボックスの文字を0.5pt下げます">Aa−<span>全体 0.5pt</span></button>
+      <button class="rail-btn" id="fontUpAllBtn" title="PDF範囲内のすべてのボックスの文字を0.5pt上げます">Aa＋<span>全体 0.5pt</span></button>
+      <button class="rail-btn" id="fontDownBtn" title="選択したボックスの文字を0.5pt下げます">Aa−<span>選択中 0.5pt</span></button>
+      <button class="rail-btn" id="fontUpBtn" title="選択したボックスの文字を0.5pt上げます">Aa＋<span>選択中 0.5pt</span></button>
+      <button class="rail-btn" id="fontSetBtn" title="選択したボックスの文字サイズを、数字（pt）で指定します">Aa<span>選択中を<br>数字で指定</span></button>
+
+      <div class="rail-caption">看護問題</div>
+      <button class="rail-btn" id="problemToggleBtn" title="看護問題の候補を検索して、ボックスとして追加します">📋<span>候補を開く</span></button>
+    </aside>
+
+    <!-- 看護問題の候補（レールのボタンで開閉） -->
+    <div class="problem-panel" id="problemPanel" hidden>
+      <input
+        type="text"
+        class="search-box"
+        id="problemSearch"
+        placeholder="看護問題を検索..."
+      />
+      <div class="problem-list" id="problemList"></div>
+    </div>
+
+    <!-- Workspace -->
+    <section class="workspace" id="workspace">
+      <canvas id="canvas"></canvas>
+      <!-- 選んだものに合わせて出る操作バー（上の中央） -->
+      <div class="context-bar" id="contextBar">
+        <div class="cb-group" id="cbBox" hidden>
+          <button class="cb-btn" id="fixedBtn" title="選択したボックスを動かないように固定／解除します">🔒 固定</button>
+          <button class="cb-btn" id="cornerBtn" title="選択したボックスの角を丸く／四角にします">⬜ 角丸</button>
+          <button class="cb-btn" id="groupBtn" title="選択した2つ以上のボックスをグループにします">▣ グループ</button>
+          <span class="cb-sep"></span>
+          <button class="cb-btn" id="copyBtn" title="選択したボックスと、その間の矢印をコピーします（Ctrl＋C）">📋 コピー</button>
+        </div>
+        <div class="cb-group" id="cbEdge" hidden>
+          <button class="cb-btn" id="reverseEdgeBtn" title="選択した矢印の向き（始点と終点）を入れ替えます">⇄ 向きを変える</button>
+          <button class="cb-btn" id="edgeDashedCbBtn" title="選択した矢印を実線⇔点線に切り替えます">┅ 点線／実線</button>
+        </div>
+      </div>
+
+      <button type="button" class="paste-float" id="pasteFloat" hidden>📋 貼り付け</button>
+
+      <div class="zoom-marquee" id="zoomMarquee">
+        <div class="marquee-corner-dot corner-nw"></div>
+        <div class="marquee-corner-dot corner-ne"></div>
+        <div class="marquee-corner-dot corner-sw"></div>
+        <div class="marquee-corner-dot corner-se"></div>
+      </div>
+
+      <div class="selection-info" id="selectionInfo">ダブルクリックでボックス作成</div>
+
+      <div class="zoom-controls">
+        <div class="zoom-pill">
+          <span class="zoom-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/><path d="M8.5 11h5"/></svg></span>
+          <button type="button" id="zoomOutBtn" title="縮小" aria-label="縮小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <span class="zoom-label" id="zoomLabel">100%</span>
+          <button type="button" id="zoomInBtn" title="拡大" aria-label="拡大"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <span class="zoom-sep"></span>
+          <button type="button" id="fitBtn" title="全体表示" aria-label="全体表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span id="nodeCount">ボックス 0</span>
+    <span id="edgeCount">矢印 0</span>
+    <span id="fontSizeAll" title="全ボックスの文字サイズ（PDFに印刷したときの大きさ）">文字 -</span>
+    <span id="fontSizeSel" title="選択中のボックスの文字サイズ"></span>
+  </footer>
+</div>
+
+<!-- Text Modal -->
+<div class="modal-backdrop" id="textModal">
+  <div class="modal">
+    <h2 id="modalTitle">ボックスの文字</h2>
+    <label for="nodeTextInput">表示する文字</label>
+
+    <div class="text-color-toolbar">
+      <button type="button" class="color-btn color-btn-red" id="colorRedBtn" title="赤字にする">A</button>
+      <button type="button" class="color-btn color-btn-blue" id="colorBlueBtn" title="青字にする">A</button>
+    </div>
+
+    <div
+      id="nodeTextInput"
+      class="rich-text-input"
+      contenteditable="true"
+      data-placeholder="例：創部痛"
+    ></div>
+
+    <div class="modal-actions">
+      <button id="cancelModalBtn">キャンセル</button>
+      <button class="confirm" id="confirmModalBtn">確定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Guide Modal -->
+<div class="modal-backdrop" id="guideModal">
+  <div class="modal guide-modal">
+    <h2>操作ガイド</h2>
+        <div class="guide-body" id="basicHint">
+          ・空白をダブルクリック：ボックス作成<br>
+          ・ボックスをダブルクリック：文字編集<br>
+          ・ボックスをクリック：選択（矢印の始点になります）<br>
+          ・続けて別のボックスをクリック：矢印を作成<br>
+          ・Alt＋クリックで終点を指定：点線矢印<br>
+          ・選択中のボックスを再クリック／空白クリック：選択解除<br>
+          ・Delete / Backspace：選択削除<br>
+          ・Shiftを押したままボックスを順にクリック：複数選択（もう一度クリックで外す）。「☑ ボックス複数選択」ボタンをオンにすると、Shiftなしでも同じ操作<br>
+          ・空白をドラッグ／二本指スワイプ：画面を移動（パン）<br>
+          ・矢印本体をクリック：矢印を選択（もう一度クリックで解除）<br>
+          ・矢印を選択して「┅矢印：点線切替」または←→キーで実線⇔点線を切替<br>
+          ・「●切り替えポイント」で矢印を自分で描く：何も選ばずに押す → ボックスA → ボックスBの順にクリック →
+          折れ曲げたい位置を1つ以上クリック（クリックした点が角になります）→ もう一度押すと矢印を作成
+          （0点で押すと作成せず中止／Backspaceで1つ戻す／Escapeで中止）<br>
+          ・既存の矢印を選択して押す → 折れ点を指定し直し。0点のまま押すと指定済みの折れ点を解除<br>
+          ・指定した折れ点は「黒枠・中白の丸」で表示され、その位置は動きません<br>
+          ・Ctrl（⌘）＋C でコピー、Ctrl（⌘）＋V で貼り付け（選択したボックスと、その間の矢印。別に開いた関連図アプリにも貼り付け可）<br>
+          ・矢印を選択すると、端（青い丸）と折れ点（白い丸）が出ます。ドラッグして長さや折れ位置を調整でき、段差を消せる位置まで近づけると直線に吸着します（「↺矢印を自動に戻す」で解除）<br>
+          ・矢印の端（青い丸）は、ボックスの枠の上だけを動きます。ボックスの内側へ持っていっても枠の上にとどまり、別のボックスの上へ持っていくとそのボックスにつなぎ替わります。どのボックスにも触れない所で離すと元の位置に戻ります<br>
+          ・「✥範囲を囲んで移動」をオン：ドラッグで範囲を囲む → 囲んだ範囲の中をドラッグで、ボックスと矢印がまとめて動く（もう一度押すと解除）<br>
+          ・「Aa−」系：文字（とボックス）だけ小さくし、ボックスの中心位置は動かしません。「数字で指定」で選択中のボックスをpt単位でそろえられます<br>
+          ・ボックスを1個選択して←→キー：黒枠を付ける／外す
+          （選択を外しても黒枠は残ります）<br>
+          ・Shift＋空白ドラッグ：範囲を囲んでズーム<br>
+          ・Ctrl（⌘）＋空白ドラッグ：範囲を囲んで複数選択<br>
+          ・ピンチ操作／Ctrl（⌘）＋ホイール：拡大縮小<br>
+          ・「📐矢印」ボタンで直線⇔直角（縦横4方向）を切替<br>
+          ・「🔍サイズ拡大／縮小」または選択中の外枠の角をドラッグで、
+          ボックス（＋文字）のサイズを変更（角のつまみは1個だけ選んでいる時）。複数選択中は「サイズ拡大／縮小」ボタンでまとめて変更<br>
+          ・「🔲PDF範囲内のボックス全選択」でPDF出力範囲内の全ボックスを選択
+          （まとめて拡大縮小する時に便利）
+        </div>
+    <div class="modal-actions">
+      <button class="confirm" id="guideCloseBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF Save Modal -->
+<div class="modal-backdrop" id="pdfModal">
+  <div class="modal">
+    <h2>PDFとして保存</h2>
+    <label for="pdfFileNameInput">ファイル名</label>
+    <input type="text" id="pdfFileNameInput" />
+
+    <div class="modal-actions">
+      <button id="pdfCancelBtn">キャンセル</button>
+      <button class="confirm" id="pdfSaveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clear All Modal -->
+<div class="modal-backdrop" id="clearModal">
+  <div class="modal">
+    <h2>全消去</h2>
+    <p class="modal-message">関連図をすべて削除しますか？<br>削除したあとでも、「戻す」で元に戻せます。</p>
+
+    <div class="modal-actions">
+      <button id="clearCancelBtn">キャンセル</button>
+      <button class="confirm danger" id="clearConfirmBtn">削除する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="pick-banner" id="arrowDrawBanner"></div>
+<div class="pick-banner" id="layoutPrepBanner"><span id="layoutPrepText"></span> <button type="button" id="layoutPrepRoot" title="ボックスを1つ選んでから押すと、そのボックスを「どこから広がる図か」の出発点にします">選んだボックスを始点にする</button> <button type="button" id="layoutPrepRun">自動配置する</button> <button type="button" id="layoutPrepCancel">やめる</button></div>
+<div class="pick-banner" id="arrowPickBanner">どのボックスに向かって矢印を引きますか？　相手のボックスをクリック</div>
+
+<!--
+  読み込み順に意味があります（後のファイルほど前のファイルの
+  変数・関数に依存します）。main.js が最後に、ツールバーの
+  イベント登録と init() の呼び出しを行います。
+-->
+<script>
+// 想定外のエラーが起きたとき、画面の上に内容を出す（原因調べ用。スクリーンショットで教えてもらえます）
+(function () {
+  function show(msg) {
+    var b = document.getElementById("errBar");
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "errBar";
+      b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;background:#b00020;color:#fff;font:12px/1.4 sans-serif;padding:6px 10px;white-space:pre-wrap;max-height:30vh;overflow:auto;cursor:pointer";
+      b.title = "クリックで閉じる";
+      b.onclick = function () { b.remove(); };
+      document.body.appendChild(b);
+    }
+    b.textContent = "エラー（このメッセージを教えてください）: " + msg;
+  }
+  window.addEventListener("error", function (e) {
+    show((e.message || "") + "  [" + String(e.filename || "").split("/").pop() + ":" + e.lineno + "]");
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    show("非同期エラー: " + (e.reason && (e.reason.message || e.reason)));
+  });
+})();
+</script>
+<script src="js/state.js"></script>
+<script src="js/data.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/node.js"></script>
+<script src="js/edge.js"></script>
+<script src="js/autoLayout.js"></script>
+<script src="js/json.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/interactions.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
