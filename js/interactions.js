@@ -1499,15 +1499,35 @@ canvas.addEventListener("mousemove", function(e) {
   // （実際の state.nodes は書き換えない）。
   // プレビュー計算が重い図（矢印が多い図）では、計算にかかった時間の
   // 数倍あけて間引き、ドラッグ中の動きがカクつかないようにする
-  const nowMs = performance.now();
-  if (!state.previewLastAt || nowMs - state.previewLastAt >= Math.max(50, (state.previewCost || 0) * 3)) {
-    state.dragPreviewNodes = computeDragPreviewNodes(nodesToMove.map(n => n.id));
-    state.previewCost = performance.now() - nowMs;
-    state.previewLastAt = performance.now();
-  }
+  // 間引いた場合も、少しあとに必ず最新の位置で計算し直す（間引いたまま手を止めると、
+  // 通り過ぎた場所でのプレビュー＝押しのけられたボックスや矢印が残って見えてしまうため）
+  updateDragPreview(nodesToMove.map(n => n.id));
 
   requestDraw(); // 1フレームに何度もマウスが動いても、描画は1回にまとめる（滑らかにするため）
 });
+
+function updateDragPreview(movedIds) {
+  clearTimeout(state.previewTimer);
+  state.previewTimer = null;
+  const wait = Math.max(50, (state.previewCost || 0) * 3);
+  const nowMs = performance.now();
+  const elapsed = state.previewLastAt ? nowMs - state.previewLastAt : Infinity;
+  if (elapsed >= wait) {
+    state.dragPreviewNodes = computeDragPreviewNodes(movedIds);
+    state.previewCost = performance.now() - nowMs;
+    state.previewLastAt = performance.now();
+    return;
+  }
+  state.previewTimer = setTimeout(() => {
+    state.previewTimer = null;
+    if (!state.dragging || !state.dragMoved) return;
+    const t0 = performance.now();
+    state.dragPreviewNodes = computeDragPreviewNodes(movedIds);
+    state.previewCost = performance.now() - t0;
+    state.previewLastAt = performance.now();
+    requestDraw();
+  }, wait - elapsed);
+}
 
 canvas.addEventListener("mouseup", function() {
   state.sepOrderMemory = null;
@@ -1605,6 +1625,9 @@ function finishNodeResize() {
 // 最低距離）をまとめて適用してから履歴に保存する。
 function finishNodeDrag() {
   state.dragEdgeCache = null;
+  clearTimeout(state.previewTimer);
+  state.previewTimer = null;
+  state.previewLastAt = 0;
   const draggedId = state.dragNodeId;
   const wasMultiDrag =
     state.selectedNodeIds.length > 1 &&

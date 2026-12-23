@@ -410,18 +410,6 @@ function createGroupFromSelection() {
    複数のボックスの間隔・配置はそのまま）
    ========================================================= */
 
-// 文字の大きさは、画面ではpx（内部の計算単位）、人に見せる・指定するときはpt（PDFに印刷したときの
-// 実際の大きさ）で扱う。1px が何ptになるかは、PDFを作るときと同じ計算（A4横・余白18pt）で求める。
-function pdfPtPerPx() {
-  const m = 18;
-  return Math.min((841.89 - m * 2) / PAGE_RECT.width, (595.28 - m * 2) / PAGE_RECT.height);
-}
-function pxToPt(px) { return px * pdfPtPerPx(); }
-function ptToPx(pt) { return pt / pdfPtPerPx(); }
-function formatPt(pt) { return (Math.round(pt * 10) / 10).toString(); }
-
-const FONT_SIZE_STEP_PT = 0.5; // 上げる・下げるボタン1回あたりの文字サイズ（pt）
-
 function nodeFontSizeOf(node) {
   return NODE_FONT_SIZE * (node.scale || 1);
 }
@@ -462,71 +450,6 @@ function applyFontSizes(nodes, sizeFor) {
   return true;
 }
 
-// 次の0.5pt刻みの大きさ（いまの大きさより小さい／大きい側）をpxで返す
-function stepFontSizePx(node, dir) {
-  const pt = pxToPt(nodeFontSizeOf(node));
-  const eps = 0.01;
-  const steps = pt / FONT_SIZE_STEP_PT;
-  const next = dir < 0 ? Math.ceil(steps - eps) - 1 : Math.floor(steps + eps) + 1;
-  return ptToPx(next * FONT_SIZE_STEP_PT);
-}
-
-// 選択中のボックスの文字を0.5ptだけ下げる
-function lowerFontSelected() {
-  const nodes = state.nodes.filter(n => state.selectedNodeIds.includes(n.id));
-  if (!nodes.length) {
-    showToast("文字を小さくするボックスを選択してください");
-    return;
-  }
-  if (applyFontSizes(nodes, n => stepFontSizePx(n, -1))) {
-    showToast("選択したボックスの文字を" + FONT_SIZE_STEP_PT + "pt下げました");
-  }
-}
-
-// 選択中のボックスの文字を0.5ptだけ上げる
-function raiseFontSelected() {
-  const nodes = state.nodes.filter(n => state.selectedNodeIds.includes(n.id));
-  if (!nodes.length) {
-    showToast("文字を大きくするボックスを選択してください");
-    return;
-  }
-  if (applyFontSizes(nodes, n => stepFontSizePx(n, 1))) {
-    showToast("選択したボックスの文字を" + FONT_SIZE_STEP_PT + "pt上げました");
-  }
-}
-
-// PDF範囲内に完全に入っているすべてのボックスの文字を0.5pt下げる
-function lowerFontInPageRect() {
-  const nodes = state.nodes.filter(n =>
-    n.x >= PAGE_RECT.x && n.y >= PAGE_RECT.y &&
-    n.x + n.width <= PAGE_RECT.x + PAGE_RECT.width &&
-    n.y + n.height <= PAGE_RECT.y + PAGE_RECT.height
-  );
-  if (!nodes.length) {
-    showToast("PDF範囲内にボックスがありません");
-    return;
-  }
-  if (applyFontSizes(nodes, n => stepFontSizePx(n, -1))) {
-    showToast("PDF範囲内の" + nodes.length + "個のボックスの文字を" + FONT_SIZE_STEP_PT + "pt下げました");
-  }
-}
-
-// PDF範囲内に完全に入っているすべてのボックスの文字を0.5pt上げる
-function raiseFontInPageRect() {
-  const nodes = state.nodes.filter(n =>
-    n.x >= PAGE_RECT.x && n.y >= PAGE_RECT.y &&
-    n.x + n.width <= PAGE_RECT.x + PAGE_RECT.width &&
-    n.y + n.height <= PAGE_RECT.y + PAGE_RECT.height
-  );
-  if (!nodes.length) {
-    showToast("PDF範囲内にボックスがありません");
-    return;
-  }
-  if (applyFontSizes(nodes, n => stepFontSizePx(n, 1))) {
-    showToast("PDF範囲内の" + nodes.length + "個のボックスの文字を" + FONT_SIZE_STEP_PT + "pt上げました");
-  }
-}
-
 // 新しく作るボックスの文字の倍率：いま図の中で一番多く使われている文字サイズに合わせる
 function currentTextScale() {
   if (!state.nodes.length) return 1;
@@ -542,29 +465,72 @@ function currentTextScale() {
   return best;
 }
 
-// 選択中のボックスの文字サイズを、入力した数値（pt）にそろえる
-function setFontSizeSelected() {
-  const nodes = state.nodes.filter(n => state.selectedNodeIds.includes(n.id));
+// 文字サイズ変更の画面：対象（ボックスのみ／矢印付きボックスのみ／全て）と大きさ（px）を指定する
+const FONT_SIZE_MIN_PX = Math.round(NODE_FONT_SIZE * NODE_SCALE_MIN * 10) / 10;
+const FONT_SIZE_MAX_PX = Math.round(NODE_FONT_SIZE * NODE_SCALE_MAX * 10) / 10;
+
+function formatPx(px) { return (Math.round(px * 10) / 10).toString(); }
+
+function fontTargetNodes(target) {
+  if (target === "arrowBox") return state.nodes.filter(n => n.arrowBox);
+  if (target === "box") return state.nodes.filter(n => !n.arrowBox);
+  return state.nodes.slice();
+}
+
+function selectedFontTarget() {
+  const r = document.querySelector('input[name="fontTarget"]:checked');
+  return r ? r.value : "all";
+}
+
+// 対象を切り替えたとき：個数と今の文字サイズを表示し、入力欄に今の大きさを入れる
+function refreshFontSizeModal() {
+  const nodes = fontTargetNodes(selectedFontTarget());
+  const info = document.getElementById("fontTargetInfo");
+  const input = document.getElementById("fontSizePxInput");
   if (!nodes.length) {
-    showToast("文字サイズを変えるボックスを選択してください");
+    info.textContent = "対象のボックスがありません";
+  } else {
+    info.textContent = "対象 " + nodes.length + "個（今の文字サイズ " + formatFontSizeRange(nodes) + "）";
+    input.value = formatPx(nodeFontSizeOf(nodes[0]));
+  }
+}
+
+function openFontSizeModal() {
+  if (!state.nodes.length) {
+    showToast("ボックスがありません");
     return;
   }
-  const minPt = pxToPt(NODE_FONT_SIZE * NODE_SCALE_MIN);
-  const maxPt = pxToPt(NODE_FONT_SIZE * NODE_SCALE_MAX);
-  const cur = Math.round(pxToPt(nodeFontSizeOf(nodes[0])) * 10) / 10;
-  const input = window.prompt(
-    "選択した" + nodes.length + "個のボックスの文字サイズ（pt）を入力\n" +
-    "（" + minPt.toFixed(1) + "〜" + maxPt.toFixed(1) + "pt。PDFに印刷したときの大きさです）",
-    String(cur)
-  );
-  if (input === null) return;
-  const v = parseFloat(String(input).replace(/[^0-9.]/g, ""));
+  const input = document.getElementById("fontSizePxInput");
+  input.min = FONT_SIZE_MIN_PX;
+  input.max = FONT_SIZE_MAX_PX;
+  document.getElementById("fontSizeRangeInfo").textContent =
+    FONT_SIZE_MIN_PX + "〜" + FONT_SIZE_MAX_PX + "px で入力してください（標準は" + NODE_FONT_SIZE + "px）";
+  refreshFontSizeModal();
+  document.getElementById("fontSizeModal").classList.add("show");
+  input.focus();
+  input.select();
+}
+
+function closeFontSizeModal() {
+  document.getElementById("fontSizeModal").classList.remove("show");
+}
+
+function applyFontSizeModal() {
+  const target = selectedFontTarget();
+  const nodes = fontTargetNodes(target);
+  if (!nodes.length) {
+    showToast("対象のボックスがありません");
+    return;
+  }
+  const v = parseFloat(String(document.getElementById("fontSizePxInput").value).replace(/[^0-9.]/g, ""));
   if (!isFinite(v) || v <= 0) {
-    showToast("数字を入力してください");
+    showToast("文字サイズを数字（px）で入力してください");
     return;
   }
-  const pt = Math.max(minPt, Math.min(maxPt, v));
-  if (applyFontSizes(nodes, () => ptToPx(pt))) {
-    showToast("文字サイズを" + formatPt(pt) + "ptにしました");
+  const px = Math.max(FONT_SIZE_MIN_PX, Math.min(FONT_SIZE_MAX_PX, v));
+  closeFontSizeModal();
+  if (applyFontSizes(nodes, () => px)) {
+    const label = target === "box" ? "ボックス" : target === "arrowBox" ? "矢印付きボックス" : "すべてのボックス";
+    showToast(label + "の文字サイズを" + formatPx(px) + "pxにしました");
   }
 }

@@ -71,11 +71,7 @@
       <button class="rail-btn" id="boxFramesBtn" title="すべてのボックスの枠を薄い点線で表示（もう一度押すと解除）。ボックスを置ける空きの確認用">⬚<span>ボックスの<br>枠を表示</span></button>
 
       <div class="rail-caption">文字サイズ</div>
-      <button class="rail-btn" id="fontDownAllBtn" title="PDF範囲内のすべてのボックスの文字を0.5pt下げます">Aa−<span>全体 0.5pt</span></button>
-      <button class="rail-btn" id="fontUpAllBtn" title="PDF範囲内のすべてのボックスの文字を0.5pt上げます">Aa＋<span>全体 0.5pt</span></button>
-      <button class="rail-btn" id="fontDownBtn" title="選択したボックスの文字を0.5pt下げます">Aa−<span>選択中 0.5pt</span></button>
-      <button class="rail-btn" id="fontUpBtn" title="選択したボックスの文字を0.5pt上げます">Aa＋<span>選択中 0.5pt</span></button>
-      <button class="rail-btn" id="fontSetBtn" title="選択したボックスの文字サイズを、数字（pt）で指定します">Aa<span>選択中を<br>数字で指定</span></button>
+      <button class="rail-btn" id="fontSizeBtn" title="対象（ボックスのみ／矢印付きボックスのみ／全て）を選んで、文字サイズをpxで指定します">Aa<span>文字サイズ変更</span></button>
 
       <div class="rail-caption">看護問題</div>
       <button class="rail-btn" id="problemToggleBtn" title="看護問題の候補を検索して、ボックスとして追加します">📋<span>候補を開く</span></button>
@@ -138,7 +134,7 @@
   <footer class="footer">
     <span id="nodeCount">ボックス 0</span>
     <span id="edgeCount">矢印 0</span>
-    <span id="fontSizeAll" title="全ボックスの文字サイズ（PDFに印刷したときの大きさ）">文字 -</span>
+    <span id="fontSizeAll" title="全ボックスの文字サイズ（px）">文字 -</span>
     <span id="fontSizeSel" title="選択中のボックスの文字サイズ"></span>
   </footer>
 </div>
@@ -193,7 +189,7 @@
           ・矢印を選択すると、端（青い丸）と折れ点（白い丸）が出ます。ドラッグして長さや折れ位置を調整でき、段差を消せる位置まで近づけると直線に吸着します（「↺矢印を自動に戻す」で解除）<br>
           ・矢印の端（青い丸）は、ボックスの枠の上だけを動きます。ボックスの内側へ持っていっても枠の上にとどまり、別のボックスの上へ持っていくとそのボックスにつなぎ替わります。どのボックスにも触れない所で離すと元の位置に戻ります<br>
           ・「✥範囲を囲んで移動」をオン：ドラッグで範囲を囲む → 囲んだ範囲の中をドラッグで、ボックスと矢印がまとめて動く（もう一度押すと解除）<br>
-          ・「Aa−」系：文字（とボックス）だけ小さくし、ボックスの中心位置は動かしません。「数字で指定」で選択中のボックスをpt単位でそろえられます<br>
+          ・「Aa 文字サイズ変更」：対象（ボックスのみ／矢印付きボックスのみ／全て）を選び、文字サイズをpxで入力してそろえます。文字に合わせてボックスの大きさが変わり、ボックスの中心位置は動きません<br>
           ・ボックスを1個選択して←→キー：黒枠を付ける／外す
           （選択を外しても黒枠は残ります）<br>
           ・Shift＋空白ドラッグ：範囲を囲んでズーム<br>
@@ -221,6 +217,29 @@
     <div class="modal-actions">
       <button id="pdfCancelBtn">キャンセル</button>
       <button class="confirm" id="pdfSaveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Font Size Modal -->
+<div class="modal-backdrop" id="fontSizeModal">
+  <div class="modal">
+    <h2>文字サイズ変更</h2>
+    <label>変更する対象</label>
+    <div class="font-target-options" role="radiogroup">
+      <label><input type="radio" name="fontTarget" value="box" checked /> ボックスのみ</label>
+      <label><input type="radio" name="fontTarget" value="arrowBox" /> 矢印付きボックスのみ</label>
+      <label><input type="radio" name="fontTarget" value="all" /> 全て</label>
+    </div>
+    <p class="font-target-info" id="fontTargetInfo"></p>
+
+    <label for="fontSizePxInput">文字サイズ（px）</label>
+    <input type="number" id="fontSizePxInput" step="0.5" inputmode="decimal" />
+    <p class="font-target-info" id="fontSizeRangeInfo"></p>
+
+    <div class="modal-actions">
+      <button id="fontSizeCancelBtn">キャンセル</button>
+      <button class="confirm" id="fontSizeApplyBtn">変更する</button>
     </div>
   </div>
 </div>

@@ -166,17 +166,23 @@ document.getElementById("pasteFloat")
 document.getElementById("selectEverythingBtn")
   .addEventListener("click", selectEverythingInPageRect);
 
-document.getElementById("fontDownBtn")
-  .addEventListener("click", lowerFontSelected);
-
-document.getElementById("fontDownAllBtn")
-  .addEventListener("click", lowerFontInPageRect);
-
-document.getElementById("fontUpAllBtn")
-  .addEventListener("click", raiseFontInPageRect);
-
-document.getElementById("fontSetBtn")
-  .addEventListener("click", setFontSizeSelected);
+// 文字サイズ変更：対象を選び、px で入力する画面
+document.getElementById("fontSizeBtn").addEventListener("click", openFontSizeModal);
+document.getElementById("fontSizeCancelBtn").addEventListener("click", closeFontSizeModal);
+document.getElementById("fontSizeApplyBtn").addEventListener("click", applyFontSizeModal);
+document.querySelectorAll('input[name="fontTarget"]').forEach(r =>
+  r.addEventListener("change", refreshFontSizeModal));
+document.getElementById("fontSizeModal").addEventListener("click", (e) => {
+  if (e.target.id === "fontSizeModal") closeFontSizeModal();
+});
+document.getElementById("fontSizePxInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); applyFontSizeModal(); }
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.getElementById("fontSizeModal").classList.contains("show")) {
+    closeFontSizeModal();
+  }
+});
 
 document.getElementById("selectPageRectBtn")
   .addEventListener("click", selectAllInPageRect);
@@ -189,9 +195,6 @@ document.getElementById("reverseEdgeBtn")
 
 document.getElementById("edgeDashedCbBtn")
   .addEventListener("click", toggleSelectedEdgeDashed);
-
-document.getElementById("fontUpBtn")
-  .addEventListener("click", raiseFontSelected);
 
 document.getElementById("rangeMoveBtn")
   .addEventListener("click", toggleRangeMoveMode);

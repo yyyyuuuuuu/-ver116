@@ -317,6 +317,24 @@ const repairCache = new Map();
 // 動かしているボックスにつながっていない矢印は、動かしているボックスにぶつからない限り
 // 形が変わらないので、前のフレームの結果を使う（毎フレーム全部計算し直すと、
 // 矢印が多い図でボックスの動きがカクつくため）。ドロップしたあとは通常どおり全部計算し直す。
+// ただし、動かしているボックスの近くで計算した経路（ボックスを避けて回り道した形など）は
+// 使い回さない。使い回すと、ボックスが通り過ぎたあとも回り道の形が残ってしまうため。
+// 近くで計算した経路は毎フレーム計算し直し、ボックスが離れたら必ず元の形に戻す。
+const DRAG_CACHE_NEAR = 30; // この距離より近くに動かしているボックスがあるときの経路は使い回さない
+
+function movingNodeNearPolyline(pts, moving) {
+  if (!pts || !pts.length) return false;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const p of pts) {
+    if (p.x < x1) x1 = p.x; if (p.x > x2) x2 = p.x;
+    if (p.y < y1) y1 = p.y; if (p.y > y2) y2 = p.y;
+  }
+  const M = DRAG_CACHE_NEAR;
+  return state.nodes.some(n => moving.has(n.id) &&
+    n.x - M <= x2 && n.x + n.width + M >= x1 &&
+    n.y - M <= y2 && n.y + n.height + M >= y1);
+}
+
 function computeEdgePoints(fromNode, toNode, edgeId, sideAssignments) {
   const dc = state.dragEdgeCache;
   if (!dc || edgeId == null || state.nodes !== dc.realNodes || dc.moving.has(fromNode.id) || dc.moving.has(toNode.id)) {
@@ -328,13 +346,12 @@ function computeEdgePoints(fromNode, toNode, edgeId, sideAssignments) {
   const sig = [fromNode, toNode].map(n => [n.x, n.y, n.width, n.height].join(",")).join("|") + "|" + faces(fromNode) + "|" + faces(toNode) + "|" +
     JSON.stringify([edge.customPoints, edge.manualBendPoints, edge.manualBendPoint, edge.manualOffsetX, edge.manualOffsetY, edge.extStart, edge.extEnd]);
   const hit = dc.map.get(edgeId);
-  if (hit && hit.sig === sig) {
-    const M = 10;
-    const touched = state.nodes.some(n => dc.moving.has(n.id) && polylineHitsRect(hit.pts, { x: n.x - M, y: n.y - M, width: n.width + 2 * M, height: n.height + 2 * M }));
-    if (!touched) return hit.pts.map(p => ({ x: p.x, y: p.y }));
+  if (hit && hit.sig === sig && !movingNodeNearPolyline(hit.pts, dc.moving)) {
+    return hit.pts.map(p => ({ x: p.x, y: p.y }));
   }
   const pts = computeEdgePointsRaw(fromNode, toNode, edgeId, sideAssignments);
-  dc.map.set(edgeId, { sig, pts: pts.map(p => ({ x: p.x, y: p.y })) });
+  if (movingNodeNearPolyline(pts, dc.moving)) dc.map.delete(edgeId);
+  else dc.map.set(edgeId, { sig, pts: pts.map(p => ({ x: p.x, y: p.y })) });
   return pts;
 }
 
@@ -357,9 +374,11 @@ function computeEdgePointsRaw(fromNode, toNode, edgeId, sideAssignments) {
   const okE = endIsValid(toNode, pts.slice().reverse());
   if (okS && okE) return pts;
   // 同じ入力なら前回の結果を使い回す（自動配置などで何千回も呼ばれるため）
+  // ほかのボックスの位置も鍵に含める（ドラッグ中のボックスを避けて直した結果が、
+  // ボックスが離れたあとも使い回されて元に戻らない、ということが起きないように）
   const key = pts.map(p => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(";") + "|" +
-    [fromNode, toNode].map(n => [n.x, n.y, n.width, n.height].map(v => v.toFixed(1)).join(",")).join("|") +
-    "|" + state.nodes.length + "|" + edge.id;
+    state.nodes.map(n => [n.x, n.y, n.width, n.height].map(v => v.toFixed(1)).join(",")).join("|") +
+    "|" + edge.id;
   let hit = repairCache.get(key);
   if (hit === undefined) {
     const fixed = repairCustomEnds(pts, edge, null);

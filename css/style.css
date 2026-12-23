@@ -825,3 +825,40 @@ button {
 .paste-float[hidden] {
   display: none;
 }
+
+/* 文字サイズ変更の画面 */
+.font-target-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.modal .font-target-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  font-size: 14px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.font-target-info {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.modal input[type="number"] {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+  margin-bottom: 6px;
+}
+
+.modal input[type="number"]:focus {
+  border-color: var(--accent);
+}

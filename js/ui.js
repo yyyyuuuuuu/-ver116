@@ -307,14 +307,14 @@ function showToast(message) {
 }
 
 // フッターに文字サイズを表示する：全ボックスと、選択中のボックス。
-// 文字サイズは、PDF（A4横）に印刷される実際の大きさ（pt）で表示する。
+// 文字サイズは px で表示する（「文字サイズ変更」で入力する単位と同じ）。
 function formatFontSizeRange(nodes) {
   if (!nodes.length) return "-";
-  const sizes = nodes.map(n => pxToPt(NODE_FONT_SIZE * (n.scale || 1)));
+  const sizes = nodes.map(n => nodeFontSizeOf(n));
   const lo = Math.min(...sizes), hi = Math.max(...sizes);
   return Math.abs(hi - lo) < 0.05
-    ? formatPt(lo) + "pt"
-    : formatPt(lo) + "〜" + formatPt(hi) + "pt";
+    ? formatPx(lo) + "px"
+    : formatPx(lo) + "〜" + formatPx(hi) + "px";
 }
 
 function updateFontSizeInfo() {
