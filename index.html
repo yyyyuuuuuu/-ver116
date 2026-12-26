@@ -60,8 +60,8 @@
       <button class="rail-btn" id="bendPointBtn" title="矢印を選んでから押すと、その矢印の切り替えポイント（折れ位置）を指定し直せます">●<span>切り替え<br>ポイント</span></button>
 
       <div class="rail-caption">選ぶ・動かす</div>
-      <button class="rail-btn" id="multiSelectBtn" title="オンの間は、ボックスをクリックするたびに選択へ追加／解除（Shiftを押さなくてよい）。もう一度押すと解除">☑<span>複数選択</span></button>
-      <button class="rail-btn" id="rangeMoveBtn" title="オンにして範囲を囲むと、囲んだ中のボックスと矢印をまとめて動かせます（もう一度押すと解除）">✥<span>範囲を囲んで<br>移動</span></button>
+      <button class="rail-btn active" id="selectToolBtn" title="空白をドラッグで囲んで選択。Shift＋クリックで1個ずつ追加／解除。選んだものはドラッグでまとめて移動"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6Z"/></svg><span>選択</span></button>
+      <button class="rail-btn" id="handToolBtn" title="ドラッグで画面を動かします（「選択」のままでも、スペースキーを押しながらドラッグ、または二本指スワイプで動かせます）">✋<span>手のひら</span></button>
       <button class="rail-btn" id="selectEverythingBtn" title="PDF出力範囲の中のボックスと矢印をすべて選択します">🔲<span>PDF範囲内を<br>全選択</span></button>
       <button class="rail-btn" id="selectPageRectBtn" title="PDF出力範囲の中のボックスをすべて選択します">🔲<span>PDF範囲内の<br>ボックス全選択</span></button>
 
@@ -108,12 +108,7 @@
 
       <button type="button" class="paste-float" id="pasteFloat" hidden>📋 貼り付け</button>
 
-      <div class="zoom-marquee" id="zoomMarquee">
-        <div class="marquee-corner-dot corner-nw"></div>
-        <div class="marquee-corner-dot corner-ne"></div>
-        <div class="marquee-corner-dot corner-sw"></div>
-        <div class="marquee-corner-dot corner-se"></div>
-      </div>
+      <div class="select-marquee" id="selectMarquee"></div>
 
       <div class="selection-info" id="selectionInfo">ダブルクリックでボックス作成</div>
 
@@ -176,8 +171,11 @@
           ・Alt＋クリックで終点を指定：点線矢印<br>
           ・選択中のボックスを再クリック／空白クリック：選択解除<br>
           ・Delete / Backspace：選択削除<br>
-          ・Shiftを押したままボックスを順にクリック：複数選択（もう一度クリックで外す）。「☑ ボックス複数選択」ボタンをオンにすると、Shiftなしでも同じ操作<br>
-          ・空白をドラッグ／二本指スワイプ：画面を移動（パン）<br>
+          ・空白をドラッグ：囲んだボックスをまとめて選択（ボックス全体が入ったものだけ）。Shiftを押しながらだと、今の選択に追加<br>
+          ・Shift＋クリック：ボックスを1個ずつ選択に追加／解除<br>
+          ・選んだボックスをドラッグ：まとめて移動（間の矢印もいっしょに動く）<br>
+          ・Ctrl（⌘）＋A：すべて選択<br>
+          ・スペースキーを押しながらドラッグ／二本指スワイプ／「✋手のひら」ボタン：画面を移動<br>
           ・矢印本体をクリック：矢印を選択（もう一度クリックで解除）<br>
           ・矢印を選択して「┅矢印：点線切替」または←→キーで実線⇔点線を切替<br>
           ・「●切り替えポイント」で矢印を自分で描く：何も選ばずに押す → ボックスA → ボックスBの順にクリック →
@@ -188,12 +186,9 @@
           ・Ctrl（⌘）＋C でコピー、Ctrl（⌘）＋V で貼り付け（選択したボックスと、その間の矢印。別に開いた関連図アプリにも貼り付け可）<br>
           ・矢印を選択すると、端（青い丸）と折れ点（白い丸）が出ます。ドラッグして長さや折れ位置を調整でき、段差を消せる位置まで近づけると直線に吸着します（「↺矢印を自動に戻す」で解除）<br>
           ・矢印の端（青い丸）は、ボックスの枠の上だけを動きます。ボックスの内側へ持っていっても枠の上にとどまり、別のボックスの上へ持っていくとそのボックスにつなぎ替わります。どのボックスにも触れない所で離すと元の位置に戻ります<br>
-          ・「✥範囲を囲んで移動」をオン：ドラッグで範囲を囲む → 囲んだ範囲の中をドラッグで、ボックスと矢印がまとめて動く（もう一度押すと解除）<br>
           ・「Aa 文字サイズ変更」：対象（ボックスのみ／矢印付きボックスのみ／全て）を選び、文字サイズをpxで入力してそろえます。文字に合わせてボックスの大きさが変わり、ボックスの中心位置は動きません<br>
           ・ボックスを1個選択して←→キー：黒枠を付ける／外す
           （選択を外しても黒枠は残ります）<br>
-          ・Shift＋空白ドラッグ：範囲を囲んでズーム<br>
-          ・Ctrl（⌘）＋空白ドラッグ：範囲を囲んで複数選択<br>
           ・ピンチ操作／Ctrl（⌘）＋ホイール：拡大縮小<br>
           ・「📐矢印」ボタンで直線⇔直角（縦横4方向）を切替<br>
           ・「🔍サイズ拡大／縮小」または選択中の外枠の角をドラッグで、

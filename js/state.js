@@ -62,7 +62,6 @@ const state = {
   // 「●切り替えポイント」：矢印を手動で1回だけ90度に曲げる
   dragEdgeCache: null, // ボックスをドラッグ中だけ使う、矢印の経路の使い回し
   layoutRootId: null,    // 自動配置の始点（null なら自動で決める）
-  multiSelectMode: false, // 「ボックス複数選択」モード
   showBoxFrames: false, // 「ボックスの枠を表示」モード
   arrowDraw: null, // 「➡ 矢印を作る」の作業中の状態
   bendPointMode: false,
@@ -71,9 +70,6 @@ const state = {
   renderedExtPoints: null,     // 離した端の線の最終経路（"edgeId:start|end" -> points）
   renderedEdgePoints: null,    // 直近に描画した各矢印の最終経路（edgeId -> points）
   edgeHandleDrag: null,        // 矢印の折れ点・端の丸をドラッグ中の情報
-  rangeMoveMode: false,        // 範囲移動モード
-  rangeMoveRect: null,         // 囲んだ範囲（ワールド座標）
-  rangeMoveSig: null,          // 囲んだ時点の選択（変わったら範囲を無効にする）
   dashedMode: false,           // 点線モード中は、新しく引く矢印がすべて点線になる
   bendSnap: null,              // 折れ点指定中の吸着ガイド {sx, sy}
   bendDraft: null,             // 切り替えポイント作業中の下書き {mode,edgeId,fromId,toId,points,stage}
@@ -100,15 +96,18 @@ const state = {
 
   // 画面移動（空白ドラッグ）
   panning: false,
-  panMoved: false,
+  tool: "select",       // "select"（選択） | "hand"（手のひら）
+  spaceDown: false,     // スペースキーを押している間は、一時的に手のひらになる
+  handPressed: false,   // 手のひらで押した直後のclickを無視するための印
   panStartClientX: 0,
   panStartClientY: 0,
   panStartPanX: 0,
   panStartPanY: 0,
 
-  // 範囲を指定してズーム（Shift＋空白ドラッグ）
+  // 空白をドラッグして、囲んだボックスを選択する
   marqueeSelecting: false,
-  marqueeMode: "zoom", // "zoom" | "select"
+  marqueeAdditive: false, // 今の選択に追加するか（Shift）
+  marqueeJustFinished: false,
   marqueeStartClientX: 0,
   marqueeStartClientY: 0,
   marqueeCurrentClientX: 0,

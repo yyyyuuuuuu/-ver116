@@ -503,42 +503,15 @@ button {
   color: var(--text);
 }
 
-/* Shift+ドラッグで拡大、Ctrl+ドラッグで範囲選択のときの枠 */
-.zoom-marquee {
+/* 空白をドラッグして囲んでいるときの枠 */
+.select-marquee {
   position: absolute;
   display: none;
-  border: 1.5px dashed var(--accent);
-  background: rgba(79, 107, 237, 0.12);
+  border: 1px solid var(--accent);
+  background: rgba(79, 107, 237, 0.1);
   pointer-events: none;
   z-index: 5;
 }
-
-.zoom-marquee.select-mode {
-  border-color: #e3a021;
-  background: rgba(227, 160, 33, 0.12);
-}
-
-.marquee-corner-dot {
-  position: absolute;
-  display: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #e3a021;
-  border: 1.5px solid white;
-  box-shadow: 0 0 0 1px #e3a021;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.zoom-marquee.select-mode .marquee-corner-dot {
-  display: block;
-}
-
-.marquee-corner-dot.corner-nw { left: 0; top: 0; }
-.marquee-corner-dot.corner-ne { left: 100%; top: 0; }
-.marquee-corner-dot.corner-sw { left: 0; top: 100%; }
-.marquee-corner-dot.corner-se { left: 100%; top: 100%; }
 
 /* 矢印付きボックス：相手のボックスを選んでもらう間の案内 */
 .pick-banner {

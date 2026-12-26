@@ -386,7 +386,6 @@ function draw() {
   drawArrowDrawPreview(ctx, state.zoom);
   drawEdgeHandles(ctx, state.zoom);
   drawArrowBoxHandle(ctx, state.zoom);
-  drawRangeMoveRect(ctx, state.zoom);
 
   ctx.restore();
 }
@@ -1269,19 +1268,6 @@ function drawEdgeHandles(ctx, scale) {
     ctx.strokeStyle = "#4f6bed";
     ctx.stroke();
   });
-  ctx.restore();
-}
-
-function drawRangeMoveRect(ctx, scale) {
-  if (!state.rangeMoveMode || !state.rangeMoveRect || !rangeRectIsValid()) return;
-  const r = state.rangeMoveRect;
-  ctx.save();
-  ctx.fillStyle = "rgba(79,107,237,0.06)";
-  ctx.fillRect(r.x, r.y, r.width, r.height);
-  ctx.strokeStyle = "#4f6bed";
-  ctx.lineWidth = 1.5 / scale;
-  ctx.setLineDash([6 / scale, 4 / scale]);
-  ctx.strokeRect(r.x, r.y, r.width, r.height);
   ctx.restore();
 }
 

@@ -27,8 +27,9 @@
    1回目のクリック＝始点（選択状態＝青）、
    2回目に別のボックスをクリック＝終点、で作成する。
    Alt＋クリックで終点を指定すると点線になる。
-   Shift＋クリックは今まで通り複数選択（グループ化用）。
-   Shift＋空白ドラッグは範囲を四角で囲んでその範囲へズーム。
+   空白をドラッグすると囲んだボックスをまとめて選択、
+   Shift＋クリックで1個ずつ追加／解除。
+   画面の移動は、手のひら・スペースキー＋ドラッグ・二本指スワイプ。
    ========================================================= */
 
 /* =========================================================
@@ -62,9 +63,60 @@ const BEND_POINT_CURSOR = buildBendPointCursorSvg("white", false);
 const BEND_POINT_CURSOR_ACTIVE = buildBendPointCursorSvg("#4f6bed", false);
 const BEND_POINT_CURSOR_DISABLED = buildBendPointCursorSvg("#cccccc", true);
 
-function updateBendPointButton() {
-  const btn = document.getElementById("bendPointBtn");
-  if (btn) btn.classList.toggle("active", state.bendPointMode);
+/* =========================================================
+   どの操作がオンかの管理
+
+   サイドバーの「選択」「手のひら」「ボックス」「矢印付きボックス」
+   「矢印を作る」「切り替えポイント」は、必ずどれか1つだけがオンになる。
+   作る操作（後ろの4つ）が終わる・やめると「選択」に戻る。
+   ========================================================= */
+function isCreating() {
+  return !!(state.nodeArmed || state.arrowBoxArmed || state.arrowBoxPick || state.arrowDraw || state.bendPointMode);
+}
+
+function isHandActive() {
+  return state.spaceDown || state.tool === "hand";
+}
+
+// クリックしたボックスを、今の選択に追加／解除する操作か（自動配置の「動かしたくないボックス」選びも同じ）
+function isAddingToSelection(e) {
+  return e.shiftKey || layoutPrepActive;
+}
+
+function isTypingOrModalOpen() {
+  const ae = document.activeElement;
+  return !!(document.querySelector(".modal-backdrop.show") ||
+    (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT" || ae.isContentEditable)));
+}
+
+// 「選択」「手のひら」に切り替える。作る操作の途中なら、それをやめる
+function setTool(tool) {
+  state.tool = tool;
+  if (state.nodeArmed) cancelNodePlacement();
+  if (state.arrowBoxArmed || state.arrowBoxPick) cancelArrowBoxPlacement();
+  if (state.arrowDraw) exitArrowDraw();
+  if (state.bendPointMode) exitBendPointMode();
+  updateToolButtons();
+  updateSelectionInfo();
+  draw();
+}
+
+function resetCursor() {
+  canvas.style.cursor = isHandActive() ? "grab" : "default";
+}
+
+// ボタンの見た目を、今オンの操作に合わせる
+function updateToolButtons() {
+  const on = {
+    selectToolBtn: state.tool === "select" && !isCreating(),
+    handToolBtn: state.tool === "hand",
+    addNodeBtn: !!state.nodeArmed,
+    addArrowBoxBtn: !!(state.arrowBoxArmed || state.arrowBoxPick),
+    drawArrowBtn: !!state.arrowDraw,
+    bendPointBtn: !!state.bendPointMode
+  };
+  for (const id in on) document.getElementById(id).classList.toggle("active", on[id]);
+  resetCursor();
 }
 
 // 「●切り替えポイント」の流れ
@@ -73,6 +125,7 @@ function updateBendPointButton() {
 //  ・Escで中止（何も変更しない）／Backspaceで直前の点を取り消し
 //  ・0点のまま確定：新規なら何も作らず中止、編集なら指定済みの折れ点を解除
 function enterBendPointMode() {
+  setTool("select");
   const edge = state.edges.find(e => e.id === state.selectedEdgeId);
   if (edge) {
     state.bendDraft = { mode: "edit", edgeId: edge.id, fromId: edge.from, toId: edge.to, points: [], stage: "points" };
@@ -84,8 +137,8 @@ function enterBendPointMode() {
 
   state.bendPointMode = true;
   state.bendPointModeEdgeId = state.bendDraft.edgeId;
+  updateToolButtons();
   canvas.style.cursor = BEND_POINT_CURSOR;
-  updateBendPointButton();
   draw();
 }
 
@@ -95,8 +148,7 @@ function exitBendPointMode() {
   state.bendDraft = null;
   state.bendPointPreviewPoints = null;
   state.bendPointPreviewValid = false;
-  canvas.style.cursor = "default";
-  updateBendPointButton();
+  updateToolButtons();
 }
 
 // 経路が、両端以外のボックスの中を通ってしまうか
@@ -370,7 +422,7 @@ function handleDragStart(pos, node, e) {
   state.dragStartClientY = e.clientY;
   state.dragMoved = false;
   state.dragEdgeCache = null;
-  state.dragThreshold = (e.shiftKey || state.multiSelectMode) ? 12 : 3; // Shift＋クリック（複数選択）のときは、手がぶれても動かしたことにしない
+  state.dragThreshold = isAddingToSelection(e) ? 12 : 3; // Shift＋クリック（複数選択）のときは、手がぶれても動かしたことにしない
   state.dragPreviewNodes = null;
 
   canvas.style.cursor = "grabbing";
@@ -427,35 +479,35 @@ function handleEdgeDragStart(pos, edge, e) {
 
 function handlePanStart(e) {
   state.panning = true;
-  state.panMoved = false;
   state.panStartClientX = e.clientX;
   state.panStartClientY = e.clientY;
   state.panStartPanX = state.panX;
   state.panStartPanY = state.panY;
 
-  canvas.style.cursor = "grab";
+  canvas.style.cursor = "grabbing";
 }
 
-// Shift＋空白ドラッグ：範囲を四角で囲むと、その範囲へズームする
-// Ctrl（⌘）＋空白ドラッグ：範囲を四角で囲むと、中に完全に入っている
-// ボックスをまとめて選択する（複数選択してまとめて拡大縮小する時などに使う）
-function handleMarqueeStart(e, mode) {
+// 空白をドラッグ：四角で囲んだ中に完全に入っているボックスをまとめて選択する。
+// additive（Shiftを押しながら）のときは、今の選択に追加する
+function handleMarqueeStart(e, additive) {
   state.marqueeSelecting = true;
-  state.marqueeMode = mode;
+  state.marqueeAdditive = additive;
   state.marqueeStartClientX = e.clientX;
   state.marqueeStartClientY = e.clientY;
   state.marqueeCurrentClientX = e.clientX;
   state.marqueeCurrentClientY = e.clientY;
 
   updateMarqueeOverlay();
+  document.getElementById("selectMarquee").style.display = "block";
+}
 
-  const el = document.getElementById("zoomMarquee");
-  el.style.display = "block";
-  el.classList.toggle("select-mode", mode === "select");
+function cancelMarquee() {
+  state.marqueeSelecting = false;
+  document.getElementById("selectMarquee").style.display = "none";
 }
 
 function updateMarqueeOverlay() {
-  const el = document.getElementById("zoomMarquee");
+  const el = document.getElementById("selectMarquee");
   const rect = canvas.getBoundingClientRect();
 
   const x1 = Math.min(state.marqueeStartClientX, state.marqueeCurrentClientX) - rect.left;
@@ -470,77 +522,74 @@ function updateMarqueeOverlay() {
 }
 
 function finishMarqueeSelect() {
-  state.marqueeSelecting = false;
-  document.getElementById("zoomMarquee").style.display = "none";
+  cancelMarquee();
+
+  // ほぼ動かしていない場合は、ただのクリックとして扱う
+  if (Math.abs(state.marqueeCurrentClientX - state.marqueeStartClientX) < 4 &&
+      Math.abs(state.marqueeCurrentClientY - state.marqueeStartClientY) < 4) return;
+  state.marqueeJustFinished = true; // 直後のclickで選択が変わらないように
 
   const w1 = screenToWorld(state.marqueeStartClientX, state.marqueeStartClientY);
   const w2 = screenToWorld(state.marqueeCurrentClientX, state.marqueeCurrentClientY);
-
-  const width = Math.abs(w2.x - w1.x);
-  const height = Math.abs(w2.y - w1.y);
-
-  // 小さすぎる（ほぼクリックだけの）場合は何もしない
-  if (width < 10 || height < 10) return;
-
-  const rect = {
+  const ids = nodeIdsInRect({
     x: Math.min(w1.x, w2.x),
     y: Math.min(w1.y, w2.y),
-    width,
-    height
-  };
-
-  if (state.marqueeMode === "select") {
-    if (state.rangeMoveMode) {
-      selectNodesInRect(rect, true);
-      state.rangeMoveRect = state.selectedNodeIds.length ? rect : null;
-      state.rangeMoveSig = selectionSignature();
-      state.rangeJustFinished = true; // 直後のclickで選択が解除されないように
-      draw();
-      return;
-    }
-    selectNodesInRect(rect);
-    return;
-  }
-
-  zoomToWorldRect(rect);
+    width: Math.abs(w2.x - w1.x),
+    height: Math.abs(w2.y - w1.y)
+  });
+  setNodeSelection(state.marqueeAdditive ? [...new Set([...state.selectedNodeIds, ...ids])] : ids);
 }
 
-// 範囲の中に完全に入っているボックスだけを選択する
-function selectNodesInRect(rect, withEdges) {
-  const contained = state.nodes.filter(n =>
+// 範囲の中に完全に入っているボックスのid
+function nodeIdsInRect(rect) {
+  return state.nodes.filter(n =>
     n.x >= rect.x &&
     n.y >= rect.y &&
     n.x + n.width <= rect.x + rect.width &&
     n.y + n.height <= rect.y + rect.height
-  );
+  ).map(n => n.id);
+}
 
-  if (contained.length === 0) {
+// ボックスの選択を ids に置き換える。withEdges：選んだボックスの間の矢印も選択に含める
+function setNodeSelection(ids, withEdges = true) {
+  state.selectedNodeIds = ids;
+  state.selectedEdgeId = null;
+  state.selectionMode = { sig: selectionSignature(), withEdges };
+  updateUI();
+  draw();
+}
+
+// Shift＋クリック：1個だけ選択に追加／解除する
+function toggleNodeSelection(id) {
+  setNodeSelection(state.selectedNodeIds.includes(id)
+    ? state.selectedNodeIds.filter(x => x !== id)
+    : [...state.selectedNodeIds, id]);
+}
+
+function selectWithToast(ids, withEdges) {
+  setTool("select");
+  if (ids.length === 0) {
     showToast("範囲の中にボックスがありません");
     return;
   }
-
-  state.selectedNodeIds = contained.map(n => n.id);
-  state.selectedEdgeId = null;
-  state.selectionMode = withEdges === undefined ? null : { sig: selectionSignature(), withEdges };
-  updateUI();
-  draw();
-  const ids = new Set(state.selectedNodeIds);
-  const ec = state.edges.filter(e => ids.has(e.from) && ids.has(e.to)).length;
+  setNodeSelection(ids, withEdges);
+  const idSet = new Set(ids);
+  const ec = state.edges.filter(e => idSet.has(e.from) && idSet.has(e.to)).length;
   showToast(withEdges
-    ? contained.length + "個のボックスと" + ec + "本の矢印を選択しました"
-    : contained.length + "個のボックスを選択しました");
+    ? ids.length + "個のボックスと" + ec + "本の矢印を選択しました"
+    : ids.length + "個のボックスを選択しました");
 }
 
 // PDF出力範囲（PAGE_RECT）の中に完全に入っているボックスを
 // まとめて選択する。そのあと「サイズ拡大／縮小」ボタンや角の
 // つまみを使えば、範囲内の文字を一括で拡大縮小できる。
 function selectAllInPageRect() {
-  selectNodesInRect(PAGE_RECT, false);
+  selectWithToast(nodeIdsInRect(PAGE_RECT), false);
 }
 
 // PDF範囲内のボックスと、その間をつなぐ矢印をまとめて選択する
 function selectEverythingInPageRect() {
-  selectNodesInRect(PAGE_RECT, true);
+  selectWithToast(nodeIdsInRect(PAGE_RECT), true);
 }
 
 function selectionSignature() {
@@ -745,7 +794,7 @@ function pasteClipPayload(payload) {
 }
 
 canvas.addEventListener("dblclick", function(e) {
-  if (state.arrowDraw || state.nodeArmed) return; // 矢印を作っている間などは、ダブルクリックでボックスを作らない
+  if (isCreating() || isHandActive()) return; // 矢印を作っている間などは、ダブルクリックでボックスを作らない
   const pos = screenToWorld(e.clientX, e.clientY);
   const node = getNodeAt(pos.x, pos.y);
 
@@ -775,12 +824,16 @@ function isInPaper(pos) {
 // ボックスの「置く場所を選ぶ」状態をやめる
 function cancelNodePlacement() {
   state.nodeArmed = false;
-  const b = document.getElementById("addNodeBtn");
-  if (b) b.classList.remove("active");
-  canvas.style.cursor = state.rangeMoveMode ? "crosshair" : "default";
+  updateToolButtons();
 }
 
 canvas.addEventListener("click", function(e) {
+  // 手のひら（スペースキーを押しながらも同じ）は画面を動かすだけ。クリックでは何もしない
+  if (state.handPressed) {
+    state.handPressed = false;
+    return;
+  }
+
   if (state.nodeArmed) {
     const pos = screenToWorld(e.clientX, e.clientY);
     cancelNodePlacement();
@@ -839,8 +892,8 @@ canvas.addEventListener("click", function(e) {
     return;
   }
 
-  if (state.rangeJustFinished) {
-    state.rangeJustFinished = false;
+  if (state.marqueeJustFinished) {
+    state.marqueeJustFinished = false;
     return;
   }
 
@@ -870,11 +923,6 @@ canvas.addEventListener("click", function(e) {
     return;
   }
 
-  if (state.panMoved) {
-    state.panMoved = false;
-    return;
-  }
-
   // 押した瞬間に複数選択の処理を済ませたclickは、何もしない
   if (state.multiClickHandled) {
     state.multiClickHandled = false;
@@ -892,7 +940,7 @@ canvas.addEventListener("click", function(e) {
 
   // 空白クリック：近くに矢印があれば選択、無ければ選択解除
   if (!node) {
-    if (!e.shiftKey && !state.multiSelectMode) {
+    if (!isAddingToSelection(e)) {
       const edge = getEdgeAt(pos.x, pos.y);
 
       if (edge) {
@@ -908,21 +956,6 @@ canvas.addEventListener("click", function(e) {
       updateUI();
       draw();
     }
-    return;
-  }
-
-  // Shift＋クリック／複数選択ボタンがオン：複数選択のトグル（矢印は作らない）
-  if (e.shiftKey || state.multiSelectMode) {
-    if (state.selectedNodeIds.includes(node.id)) {
-      state.selectedNodeIds = state.selectedNodeIds.filter(
-        id => id !== node.id
-      );
-    } else {
-      state.selectedNodeIds.push(node.id);
-    }
-    state.selectedEdgeId = null;
-    updateUI();
-    draw();
     return;
   }
 
@@ -967,20 +1000,27 @@ function cancelArrowBoxPlacement() {
   state.arrowBoxPick = null;
   const bn = document.getElementById("arrowPickBanner");
   if (bn) bn.classList.remove("show");
-  const b = document.getElementById("addArrowBoxBtn");
-  if (b) b.classList.remove("active");
-  canvas.style.cursor = state.rangeMoveMode ? "crosshair" : "default";
+  updateToolButtons();
 }
 
 canvas.addEventListener("mousedown", function(e) {
   // 前の操作で消えずに残った印があっても、今回の操作に影響しないようにする
   state.dragMoved = false;
-  state.panMoved = false;
   state.edgeDragMoved = false;
   state.resizeJustFinished = false;
   state.handleJustFinished = false;
   state.multiClickHandled = false;
   state.multiPendingToggle = null;
+  state.marqueeJustFinished = false;
+  state.handPressed = false;
+
+  // 手のひら、またはスペースキーを押している間は、どこを押しても画面を動かす
+  if (isHandActive()) {
+    state.handPressed = true;
+    handlePanStart(e);
+    return;
+  }
+
   // 「矢印付きボックス」の置き場所を待っている間は、clickで場所を受け取る
   if (state.arrowBoxArmed || state.arrowBoxPick) return;
   if (state.arrowDraw) return; // 「矢印を作る」中は、clickだけで処理する
@@ -1005,38 +1045,11 @@ canvas.addEventListener("mousedown", function(e) {
     return;
   }
 
-  // 複数選択の操作中（Shiftを押している／複数選択ボタンがオン）は、
-  // 角のつまみよりボックスの選択を優先する
-  // （ただし2個以上を選択済みなら、角のつまみを優先して、まとめて拡大縮小できるようにする）
-  const selectedCount = state.nodes.filter(n => state.selectedNodeIds.includes(n.id) && !n.fixed).length;
-  const multiKey = e.shiftKey || (state.multiSelectMode && selectedCount < 2);
+  // 選択に追加する操作中（Shiftを押しているなど）は、角のつまみよりボックスの選択を優先する
+  const multiKey = isAddingToSelection(e);
   const handle = multiKey ? null : getResizeHandleAt(pos.x, pos.y);
   if (handle) {
     handleResizeStart(handle, e);
-    return;
-  }
-
-  // 範囲移動モード：囲んだ範囲の中を掴めば全体が動き、それ以外は新しく範囲を囲む
-  if (state.rangeMoveMode) {
-    const r = state.rangeMoveRect;
-    const ref = state.nodes.find(n => state.selectedNodeIds.includes(n.id) && !n.fixed);
-    if (r && rangeRectIsValid() && ref &&
-        pos.x >= r.x && pos.x <= r.x + r.width && pos.y >= r.y && pos.y <= r.y + r.height) {
-      handleDragStart(pos, ref, e);
-    } else {
-      // 囲んだ範囲の外を押したら、囲い（と選択）を解除する。
-      // そのまま新しく囲み始めることもできる
-      const had = !!state.rangeMoveRect || state.selectedNodeIds.length > 0;
-      state.rangeMoveRect = null;
-      if (had) {
-        state.selectedNodeIds = [];
-        state.selectedEdgeId = null;
-        state.rangeJustFinished = true; // 直後のclickで別の選択が起きないように
-        if (typeof updateUI === "function") updateUI();
-        draw();
-      }
-      handleMarqueeStart(e, "select");
-    }
     return;
   }
 
@@ -1048,14 +1061,11 @@ canvas.addEventListener("mousedown", function(e) {
     ? getEdgeAt(pos.x, pos.y)
     : null;
 
-  if (node && multiKey && !state.rangeMoveMode) {
+  if (node && multiKey) {
     // 複数選択：押した瞬間に、選択へ追加する（すでに選択中のものは、
     // ドラッグせずに離したときに外す）。clickイベントには頼らない
     if (!state.selectedNodeIds.includes(node.id)) {
-      state.selectedNodeIds.push(node.id);
-      state.selectedEdgeId = null;
-      updateUI();
-      draw();
+      toggleNodeSelection(node.id);
     } else {
       state.multiPendingToggle = node.id;
     }
@@ -1064,13 +1074,13 @@ canvas.addEventListener("mousedown", function(e) {
   } else if (node) {
     handleDragStart(pos, node, e);
   } else if (edge) {
-    handleEdgeDragStart(pos, edge, e);
-  } else if (e.shiftKey) {
-    handleMarqueeStart(e, "zoom");
-  } else if (e.ctrlKey || e.metaKey) {
-    handleMarqueeStart(e, "select");
+    // まとめて選択した中の矢印を掴んだときは、選択全体を動かす
+    const ref = isEdgeInGroupSelection(edge) &&
+      state.nodes.find(n => state.selectedNodeIds.includes(n.id) && !n.fixed);
+    if (ref) handleDragStart(pos, ref, e);
+    else handleEdgeDragStart(pos, edge, e);
   } else {
-    handlePanStart(e);
+    handleMarqueeStart(e, multiKey);
   }
 });
 
@@ -1197,11 +1207,6 @@ canvas.addEventListener("mousemove", function(e) {
   if (state.panning) {
     const dx = e.clientX - state.panStartClientX;
     const dy = e.clientY - state.panStartClientY;
-
-    if (!state.panMoved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-      state.panMoved = true;
-      canvas.style.cursor = "grabbing";
-    }
 
     state.panX = state.panStartPanX + dx;
     state.panY = state.panStartPanY + dy;
@@ -1366,6 +1371,10 @@ canvas.addEventListener("mousemove", function(e) {
   }
 
   if (!state.dragging) {
+    if (isHandActive()) {
+      canvas.style.cursor = "grab";
+      return;
+    }
     if (state.arrowDraw) {
       const pos = screenToWorld(e.clientX, e.clientY);
       updateArrowDrawPreview(pos.x, pos.y);
@@ -1482,10 +1491,6 @@ canvas.addEventListener("mousemove", function(e) {
       if (ed.extEnd) ed.extEnd = sh(ed.extEnd);
       ed.savedPoints = null;
     });
-    if (state.rangeMoveRect) {
-      state.rangeMoveRect.x += moveDx;
-      state.rangeMoveRect.y += moveDy;
-    }
   }
 
   // ドラッグ中のボックス自身は制約（重なり回避・矢印の最低距離）を
@@ -1552,11 +1557,7 @@ canvas.addEventListener("mouseup", function() {
 
   if (state.multiPendingToggle) {
     if (!state.dragMoved) {
-      const id = state.multiPendingToggle;
-      state.selectedNodeIds = state.selectedNodeIds.filter(x => x !== id);
-      state.selectedEdgeId = null;
-      updateUI();
-      draw();
+      toggleNodeSelection(state.multiPendingToggle);
     }
     state.multiPendingToggle = null;
   }
@@ -1569,7 +1570,7 @@ canvas.addEventListener("mouseup", function() {
     finishEdgeDrag();
   }
 
-  canvas.style.cursor = "default";
+  resetCursor();
 });
 
 // 矢印のドラッグが終わったときに1回だけ呼ぶ：ボックスと同じく、
@@ -1667,11 +1668,8 @@ canvas.addEventListener("mouseleave", function() {
     return;
   }
 
-  if (state.marqueeSelecting) {
-    state.marqueeSelecting = false;
-    document.getElementById("zoomMarquee").style.display = "none";
-    return;
-  }
+  // 囲んでいる途中でキャンバスの外へ出ても、囲む操作は続ける（下の window 側で受け取る）
+  if (state.marqueeSelecting) return;
 
   if (state.panning) {
     state.panning = false;
@@ -1685,8 +1683,36 @@ canvas.addEventListener("mouseleave", function() {
     finishEdgeDrag();
   }
 
-  canvas.style.cursor = "default";
+  resetCursor();
 });
+
+// 囲んでいる途中でキャンバスの外へ出たとき
+window.addEventListener("mousemove", function(e) {
+  if (!state.marqueeSelecting || e.target === canvas) return;
+  state.marqueeCurrentClientX = e.clientX;
+  state.marqueeCurrentClientY = e.clientY;
+  updateMarqueeOverlay();
+});
+window.addEventListener("mouseup", function(e) {
+  if (state.marqueeSelecting && e.target !== canvas) finishMarqueeSelect();
+});
+
+// スペースキーを押している間だけ、手のひらになる
+window.addEventListener("keydown", function(e) {
+  if (e.code !== "Space" || isTypingOrModalOpen()) return;
+  e.preventDefault(); // 直前に押したボタンが、スペースキーでもう一度押されるのを防ぐ
+  if (state.spaceDown) return;
+  if (document.activeElement) document.activeElement.blur();
+  state.spaceDown = true;
+  canvas.style.cursor = "grab";
+});
+function releaseSpace() {
+  if (!state.spaceDown) return;
+  state.spaceDown = false;
+  resetCursor();
+}
+window.addEventListener("keyup", function(e) { if (e.code === "Space") releaseSpace(); });
+window.addEventListener("blur", releaseSpace);
 
 // キーボード操作
 document.addEventListener("keydown", function(e) {
@@ -1699,6 +1725,13 @@ document.addEventListener("keydown", function(e) {
   if (textModal && textModal.classList.contains("show")) return;
 
   if (tag === "TEXTAREA" || tag === "INPUT") {
+    return;
+  }
+
+  // Ctrl（⌘）＋A：全部選択
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a" && !isTypingOrModalOpen()) {
+    e.preventDefault();
+    if (state.nodes.length) selectWithToast(state.nodes.map(n => n.id), true);
     return;
   }
 
@@ -1760,9 +1793,9 @@ document.addEventListener("keydown", function(e) {
       cancelArrowBoxPlacement();
       return;
     }
-    if (state.rangeMoveMode && state.rangeMoveRect) {
-      state.rangeMoveRect = null;
-      draw();
+    if (state.marqueeSelecting) {
+      cancelMarquee();
+      state.marqueeJustFinished = true; // 離したときのclickで選択が変わらないように
       return;
     }
     if (state.arrowDraw) {
@@ -1959,26 +1992,6 @@ function stepZoomPercent(dir) {
     ? Math.floor(pct / step + 1e-6) * step + step
     : Math.ceil(pct / step - 1e-6) * step - step;
   animateZoomTo(next / 100 * base);
-}
-
-// 指定したワールド座標の矩形がちょうど収まるように表示範囲を合わせる
-// （Shift＋ドラッグで囲んだ範囲へのズームに使う）
-function zoomToWorldRect(worldRect) {
-  const rect = canvas.getBoundingClientRect();
-  const margin = 40;
-
-  const zoomX = (rect.width - margin * 2) / worldRect.width;
-  const zoomY = (rect.height - margin * 2) / worldRect.height;
-
-  let nextZoom = Math.min(zoomX, zoomY);
-  nextZoom = Math.max(viewMinZoom(), Math.min(ZOOM_MAX, nextZoom));
-
-  setZoomInstant(nextZoom);
-
-  state.panX = rect.width / 2 - (worldRect.x + worldRect.width / 2) * state.zoom;
-  state.panY = rect.height / 2 - (worldRect.y + worldRect.height / 2) * state.zoom;
-
-  draw();
 }
 
 /* =========================================================
@@ -2939,34 +2952,6 @@ function resetSelectedEdgeToAuto() {
   showToast("矢印を自動の経路に戻しました");
 }
 
-/* =========================================================
-   範囲移動モード（「✥ 範囲を囲んで移動」ボタン）
-   ボタンがオンの間：空白からドラッグで範囲を囲む（Ctrl不要）→
-   囲んだ範囲（点線の枠）の中をドラッグすると、完全に入っている
-   ボックスと、その間の矢印がまとめて動く。
-   ========================================================= */
-function rangeRectIsValid() {
-  return !!(state.rangeMoveRect && state.selectedNodeIds.length &&
-    state.rangeMoveSig === selectionSignature());
-}
-
-function toggleRangeMoveMode() {
-  state.rangeMoveMode = !state.rangeMoveMode;
-  state.rangeMoveRect = null;
-  const btn = document.getElementById("rangeMoveBtn");
-  if (btn) btn.classList.toggle("active", state.rangeMoveMode);
-  canvas.style.cursor = state.rangeMoveMode ? "crosshair" : "default";
-  if (state.rangeMoveMode) {
-    showToast("範囲を囲んでください。囲んだ範囲の中をドラッグすると全体が動きます（もう一度押すと解除）");
-  } else {
-    showToast("範囲移動モードを解除しました");
-  }
-  draw();
-}
-
-
-
-
 // 矢印付きボックスの矢印の長さを、先端の丸をつかんで変える（ボックスの位置は動かない）。
 // 先端は、ボックスから相手の枠までの間で動かせる
 function startArrowBoxLengthDrag(node) {
@@ -3014,16 +2999,9 @@ function arrowDrawBanner(text) {
   if (text) { b.textContent = text; b.classList.add("show"); } else b.classList.remove("show");
 }
 
-function updateArrowDrawButton() {
-  const btn = document.getElementById("drawArrowBtn");
-  if (btn) btn.classList.toggle("active", !!state.arrowDraw);
-}
-
 function toggleArrowDraw() {
   if (state.arrowDraw) { exitArrowDraw(); draw(); return; }
-  if (state.arrowBoxArmed || state.arrowBoxPick) cancelArrowBoxPlacement();
-  if (state.nodeArmed) cancelNodePlacement();
-  if (state.bendPointMode) exitBendPointMode();
+  setTool("select");
   if (state.selectedNodeIds.length > 1) {
     showToast("始点のボックスは1つだけ選んでください");
     return;
@@ -3037,11 +3015,11 @@ function toggleArrowDraw() {
   }
   state.selectedEdgeId = null;
   state.arrowDraw = { fromId: from ? from.id : null, S: null, points: [], axes: [], cursor: null, preview: null, valid: false, hoverNode: null };
-  canvas.style.cursor = BEND_POINT_CURSOR;
   arrowDrawBanner(from
     ? "切り替えポイント（曲げたい場所）をクリックしてください。最後に終点のボックスをクリック　［Backspace／Ctrl+Z：1つ戻る］"
     : "矢印の始点にするボックスをクリックしてください");
-  updateArrowDrawButton();
+  updateToolButtons();
+  canvas.style.cursor = BEND_POINT_CURSOR;
   updateUI();
   draw();
 }
@@ -3049,8 +3027,7 @@ function toggleArrowDraw() {
 function exitArrowDraw() {
   state.arrowDraw = null;
   arrowDrawBanner(null);
-  canvas.style.cursor = "default";
-  updateArrowDrawButton();
+  updateToolButtons();
 }
 
 function undoArrowDrawPoint() {
@@ -3589,7 +3566,7 @@ function hidePasteFloat() {
     if (Math.abs(e.clientX - d.x) > 4 || Math.abs(e.clientY - d.y) > 4) return; // ドラッグは対象外
     if (!hasClipPayload()) return;
     if (!isInPaper(screenToWorld(e.clientX, e.clientY))) return; // 用紙の外には貼り付けられない
-    if (state.arrowDraw || state.arrowBoxArmed || state.rangeMoveMode || state.bendPointMode) return;
+    if (state.arrowDraw || state.arrowBoxArmed || state.bendPointMode || isHandActive()) return;
     const pos = screenToWorld(e.clientX, e.clientY);
     if (getNodeAt(pos.x, pos.y) || getEdgeAt(pos.x, pos.y)) return; // 空白だけ
     pasteAnchor = pos;

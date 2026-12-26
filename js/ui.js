@@ -180,8 +180,7 @@ function confirmModal() {
     if (state.pendingArrowBox) {
       state.arrowBoxPick = { pos, text, runs };
       closeModal();
-      const b = document.getElementById("addArrowBoxBtn");
-      if (b) b.classList.add("active");
+      updateToolButtons();
       const bn = document.getElementById("arrowPickBanner");
       if (bn) bn.classList.add("show");
       canvas.style.cursor = "crosshair";
@@ -231,11 +230,16 @@ function updateUI() {
 function updateSelectionInfo() {
   const info = document.getElementById("selectionInfo");
   if (!info) return;
-  if (state.selectedNodeIds.length === 1) {
-    // 複数選択モード中は、クリックで選択が増えるだけ（矢印は作られない）
-    info.textContent = state.multiSelectMode
-      ? "複数のボックスを選んでください"
-      : "別のボックスをクリックすると矢印作成";
+  const count = state.selectedNodeIds.length;
+  if (layoutPrepActive) {
+    // クリックで選択が増えるだけ（矢印は作られない）
+    info.textContent = "動かしたくないボックスを選んでください";
+  } else if (state.tool === "hand") {
+    info.textContent = "ドラッグで画面を移動";
+  } else if (count > 1) {
+    info.textContent = count + "個選択中：ドラッグでまとめて移動";
+  } else if (count === 1) {
+    info.textContent = "別のボックスをクリックすると矢印作成";
   } else {
     info.textContent = "ダブルクリックでボックス作成";
   }

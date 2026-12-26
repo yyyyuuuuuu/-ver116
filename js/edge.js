@@ -199,6 +199,11 @@ function addEdge(fromId, toId, dashed = false, manualBendPoints = null) {
 }
 
 function toggleEdgeStyle() {
+  // 折れ点は直角の矢印だけのものなので、指定している途中は切り替えない
+  if (state.arrowDraw || state.bendPointMode) {
+    showToast("矢印を作っている間は、直線／直角を切り替えられません");
+    return;
+  }
   state.edgeStyle = state.edgeStyle === "straight" ? "orthogonal" : "straight";
 
   const btn = document.getElementById("edgeStyleBtn");

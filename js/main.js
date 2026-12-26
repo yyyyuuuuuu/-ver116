@@ -53,9 +53,8 @@ window.addEventListener("keydown", (e) => {
 });
 
 // 自動配置：いきなり動かさず、先に「動かしたくないボックス」を選んでもらう。
-// 選んでいる間は複数選択モードになり、「自動配置する」を押すと、選ばなかったボックスだけを並べ直す。
+// 選んでいる間は、クリックするたびに選択へ追加／解除になり、「自動配置する」を押すと、選ばなかったボックスだけを並べ直す。
 let layoutPrepActive = false;
-let layoutPrepPrevMulti = false;
 
 function updateLayoutPrepText() {
   const n = state.selectedNodeIds.length;
@@ -73,10 +72,8 @@ function layoutRootLabel() {
 
 function startLayoutPrep() {
   if (state.nodes.length === 0) { showToast("ボックスがありません"); return; }
+  setTool("select");
   layoutPrepActive = true;
-  layoutPrepPrevMulti = state.multiSelectMode;
-  state.multiSelectMode = true;
-  document.getElementById("multiSelectBtn").classList.add("active");
   state.selectedNodeIds = [];
   state.selectedNodeId = null;
   document.getElementById("layoutPrepBanner").classList.add("show");
@@ -88,8 +85,6 @@ function startLayoutPrep() {
 function endLayoutPrep() {
   layoutPrepActive = false;
   document.getElementById("layoutPrepBanner").classList.remove("show");
-  state.multiSelectMode = layoutPrepPrevMulti;
-  document.getElementById("multiSelectBtn").classList.toggle("active", state.multiSelectMode);
 }
 
 document.getElementById("autoLayoutBtn")
@@ -137,10 +132,9 @@ window.addEventListener("keydown", (e) => {
 document.getElementById("addNodeBtn")
   .addEventListener("click", () => {
     if (state.nodeArmed) { cancelNodePlacement(); return; }
-    if (state.arrowBoxArmed || state.arrowBoxPick) cancelArrowBoxPlacement();
-    if (state.arrowDraw) exitArrowDraw();
+    setTool("select");
     state.nodeArmed = true;
-    document.getElementById("addNodeBtn").classList.add("active");
+    updateToolButtons();
     canvas.style.cursor = "crosshair";
     showToast("置きたい場所をクリックしてください");
   });
@@ -196,22 +190,14 @@ document.getElementById("reverseEdgeBtn")
 document.getElementById("edgeDashedCbBtn")
   .addEventListener("click", toggleSelectedEdgeDashed);
 
-document.getElementById("rangeMoveBtn")
-  .addEventListener("click", toggleRangeMoveMode);
-
 document.getElementById("bendPointBtn")
   .addEventListener("click", toggleBendPointMode);
 
-document.getElementById("multiSelectBtn")
-  .addEventListener("click", function() {
-    state.multiSelectMode = !state.multiSelectMode;
-    this.classList.toggle("active", state.multiSelectMode);
-    showToast(state.multiSelectMode
-      ? "複数選択モード：ボックスをクリックするたびに選択に追加／解除します（もう一度ボタンを押すと解除）"
-      : "複数選択モードを解除しました");
-    updateSelectionInfo();
-    draw();
-  });
+document.getElementById("selectToolBtn")
+  .addEventListener("click", () => setTool("select"));
+
+document.getElementById("handToolBtn")
+  .addEventListener("click", () => setTool("hand"));
 
 document.getElementById("boxFramesBtn")
   .addEventListener("click", function() {
@@ -449,8 +435,9 @@ init();
    置いた場所の近く（相手の枠のそば）に、矢印とボックスが1つになった図形ができる */
 document.getElementById("addArrowBoxBtn").addEventListener("click", () => {
   if (state.arrowBoxArmed || state.arrowBoxPick) { cancelArrowBoxPlacement(); return; }
+  setTool("select");
   state.arrowBoxArmed = true;
-  document.getElementById("addArrowBoxBtn").classList.add("active");
+  updateToolButtons();
   canvas.style.cursor = "crosshair";
   showToast("置きたい場所をクリックしてください");
 });
