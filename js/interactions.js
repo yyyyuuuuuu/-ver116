@@ -131,7 +131,7 @@ function enterBendPointMode() {
     state.bendDraft = { mode: "edit", edgeId: edge.id, fromId: edge.from, toId: edge.to, points: [], stage: "points" };
     showToast("折れ曲げたい位置を順にクリック→もう一度ボタンで確定（0点で確定すると解除）");
   } else {
-    showToast("矢印を選んでから押してください（新しい矢印は「➡ 矢印を作る」で作れます）");
+    showToast("矢印を1本だけ選んでから押してください（新しい矢印は「➡ 矢印を作る」で作れます）");
     return;
   }
 
@@ -537,7 +537,7 @@ function finishMarqueeSelect() {
     width: Math.abs(w2.x - w1.x),
     height: Math.abs(w2.y - w1.y)
   });
-  if (state.marqueeAdditive) setNodeSelection([...new Set([...state.selectedNodeIds, ...ids])], selectionWithEdges());
+  if (state.marqueeAdditive) addNodesToSelection(ids);
   else setNodeSelection(ids);
 }
 
@@ -551,20 +551,57 @@ function nodeIdsInRect(rect) {
   ).map(n => n.id);
 }
 
-// ボックスの選択を ids に置き換える。withEdges：選んだボックスの間の矢印も選択に含める
-function setNodeSelection(ids, withEdges = true) {
+// ボックスの選択を ids に置き換える（その間の矢印も選ぶ）
+function setNodeSelection(ids) {
   state.selectedNodeIds = ids;
-  state.selectedEdgeId = null;
-  state.selectionMode = { sig: selectionSignature(), withEdges };
+  state.selectedEdgeIds = state.edges.filter(isEdgeBetweenSelected).map(e => e.id);
   updateUI();
   draw();
 }
 
-// Shift＋クリック：1個だけ選択に追加／解除する
+// 両端のボックスがどちらも選ばれている矢印か
+function isEdgeBetweenSelected(edge) {
+  return state.selectedNodeIds.includes(edge.from) && state.selectedNodeIds.includes(edge.to);
+}
+
+// 今の選択に、ボックスを追加する（「矢印も含める」なら、追加したボックスとの間の矢印も）
+function addNodesToSelection(ids) {
+  const added = new Set(ids.filter(id => !state.selectedNodeIds.includes(id)));
+  const edgeIds = state.selectedEdgeIds, include = state.includeEdges;
+  state.selectedNodeIds = [...state.selectedNodeIds, ...added];
+  const between = include
+    ? state.edges.filter(e => isEdgeBetweenSelected(e) && (added.has(e.from) || added.has(e.to))).map(e => e.id)
+    : [];
+  state.selectedEdgeIds = [...new Set([...edgeIds, ...between])];
+  state.includeEdges = include;
+  updateUI();
+  draw();
+}
+
+// Shift＋クリック：ボックスを1個だけ選択に追加／解除する
 function toggleNodeSelection(id) {
-  setNodeSelection(state.selectedNodeIds.includes(id)
-    ? state.selectedNodeIds.filter(x => x !== id)
-    : [...state.selectedNodeIds, id], selectionWithEdges());
+  if (!state.selectedNodeIds.includes(id)) {
+    addNodesToSelection([id]);
+    return;
+  }
+  // 外すボックスにつながる「間の矢印」も、いっしょに外す
+  const dropped = new Set(state.edges
+    .filter(e => isEdgeBetweenSelected(e) && (e.from === id || e.to === id)).map(e => e.id));
+  const edgeIds = state.selectedEdgeIds.filter(x => !dropped.has(x)), include = state.includeEdges;
+  state.selectedNodeIds = state.selectedNodeIds.filter(x => x !== id);
+  state.selectedEdgeIds = edgeIds;
+  state.includeEdges = include;
+  updateUI();
+  draw();
+}
+
+// Shift＋クリック：矢印を1本だけ選択に追加／解除する
+function toggleEdgeSelection(id) {
+  state.selectedEdgeIds = state.selectedEdgeIds.includes(id)
+    ? state.selectedEdgeIds.filter(x => x !== id)
+    : [...state.selectedEdgeIds, id];
+  updateUI();
+  draw();
 }
 
 // すべてのボックスと、その間の矢印を選択する（「全選択」ボタン／Ctrl（⌘）＋A）
@@ -580,24 +617,12 @@ function selectAll() {
 
 // 「矢印も含める」の切り替え：選んだボックスの間の矢印を、選択に含めるかどうか
 function toggleSelectionEdges() {
-  setNodeSelection(state.selectedNodeIds, !selectionWithEdges());
-}
-
-function selectionSignature() {
-  return state.selectedNodeIds.slice().sort().join(",");
-}
-
-// 選んだボックスの間の矢印も、選択に含めるか。
-// 外せるのは「矢印も含める」を切ったときだけで、選び直すと「含める」に戻る
-function selectionWithEdges() {
-  const m = state.selectionMode;
-  return !(m && !m.withEdges && m.sig === selectionSignature());
-}
-
-function isEdgeInGroupSelection(edge) {
-  if (!selectionWithEdges()) return false;
-  return state.selectedNodeIds.includes(edge.from) &&
-    state.selectedNodeIds.includes(edge.to);
+  const between = state.edges.filter(isEdgeBetweenSelected).map(e => e.id);
+  const others = state.selectedEdgeIds.filter(id => !between.includes(id));
+  state.includeEdges = !state.includeEdges;
+  state.selectedEdgeIds = state.includeEdges ? [...others, ...between] : others;
+  updateUI();
+  draw();
 }
 
 /* ---------- コピー＆ペースト ----------
@@ -653,7 +678,7 @@ function buildClipPayload() {
   const ids = new Set(state.selectedNodeIds);
   if (ids.size === 0) return null;
   const nodes = state.nodes.filter(n => ids.has(n.id));
-  const edges = selectionWithEdges() ? state.edges.filter(e => ids.has(e.from) && ids.has(e.to)) : [];
+  const edges = state.edges.filter(e => state.selectedEdgeIds.includes(e.id) && isEdgeBetweenSelected(e));
   const clean = JSON.parse(JSON.stringify({ nodes, edges }));
   clean.edges.forEach(e => {
     delete e.savedPoints; delete e.savedFromRect; delete e.savedToRect; delete e.savedEdgeStyle; delete e.savedAsIs;
@@ -773,12 +798,8 @@ function pasteClipPayload(payload) {
   });
   clampEdgesIntoPage();
 
-  state.selectedNodeIds = newIds;
-  state.selectedEdgeId = null;
-  state.selectionMode = { sig: selectionSignature(), withEdges: true };
+  setNodeSelection(newIds);
   saveHistory();
-  updateUI();
-  draw();
   showToast(payload.nodes.length + "個のボックスを貼り付けました");
 }
 
@@ -933,8 +954,9 @@ canvas.addEventListener("click", function(e) {
       const edge = getEdgeAt(pos.x, pos.y);
 
       if (edge) {
+        const again = state.selectedEdgeId === edge.id; // 1本だけ選んでいる矢印をもう一度クリック：解除
         state.selectedNodeIds = [];
-        state.selectedEdgeId = state.selectedEdgeId === edge.id ? null : edge.id;
+        state.selectedEdgeId = again ? null : edge.id;
         updateUI();
         draw();
         return;
@@ -944,14 +966,20 @@ canvas.addEventListener("click", function(e) {
       state.selectedEdgeId = null;
       updateUI();
       draw();
+    } else if (!layoutPrepActive) {
+      // Shift＋矢印をクリック：その矢印を選択に追加／解除
+      const edge = getEdgeAt(pos.x, pos.y);
+      if (edge) toggleEdgeSelection(edge.id);
     }
     return;
   }
 
   // 1つだけ選択中のボックスがあり、それとは別のボックスをクリック
   // → 矢印を作成する（Alt＋クリックなら点線）
+  // （矢印もいっしょに選んでいるときは作らない）
   if (
     state.selectedNodeIds.length === 1 &&
+    !state.selectedEdgeIds.length &&
     state.selectedNodeIds[0] !== node.id
   ) {
     const startId = state.selectedNodeIds[0];
@@ -1064,7 +1092,7 @@ canvas.addEventListener("mousedown", function(e) {
     handleDragStart(pos, node, e);
   } else if (edge) {
     // まとめて選択した中の矢印を掴んだときは、選択全体を動かす
-    const ref = isEdgeInGroupSelection(edge) &&
+    const ref = isEdgeBetweenSelected(edge) && state.selectedEdgeIds.includes(edge.id) &&
       state.nodes.find(n => state.selectedNodeIds.includes(n.id) && !n.fixed);
     if (ref) handleDragStart(pos, ref, e);
     else handleEdgeDragStart(pos, edge, e);
@@ -1752,7 +1780,7 @@ document.addEventListener("keydown", function(e) {
   }
 
   if (
-    state.selectedEdgeId &&
+    state.selectedEdgeIds.length && !state.selectedNodeIds.length &&
     (e.key === "ArrowLeft" || e.key === "ArrowRight")
   ) {
     e.preventDefault();
@@ -1761,7 +1789,7 @@ document.addEventListener("keydown", function(e) {
 
   if (
     state.selectedNodeIds.length === 1 &&
-    !state.selectedEdgeId &&
+    !state.selectedEdgeIds.length &&
     (e.key === "ArrowLeft" || e.key === "ArrowRight")
   ) {
     e.preventDefault();
@@ -2903,23 +2931,25 @@ function finishEdgeHandleDrag() {
 // 選択した矢印の向き（始点と終点）を入れ替える。
 // 手で整えた経路・端の位置は、そのまま逆順にして引き継ぐ。
 function reverseSelectedEdge() {
-  const edge = state.edges.find(e => e.id === state.selectedEdgeId);
-  if (!edge) {
+  const edges = state.edges.filter(e => state.selectedEdgeIds.includes(e.id));
+  if (!edges.length) {
     showToast("矢印を選択してください");
     return;
   }
-  const t = edge.from; edge.from = edge.to; edge.to = t;
-  if (Array.isArray(edge.customPoints)) edge.customPoints = edge.customPoints.slice().reverse();
-  if (Array.isArray(edge.manualBendPoints)) edge.manualBendPoints = edge.manualBendPoints.slice().reverse();
-  const es = edge.extStart; edge.extStart = edge.extEnd; edge.extEnd = es;
-  if (!edge.extStart) delete edge.extStart;
-  if (!edge.extEnd) delete edge.extEnd;
-  // 保存してある見た目の経路は、向きが変わると合わなくなるので捨てる
-  delete edge.savedPoints; delete edge.savedFromRect; delete edge.savedToRect; delete edge.savedEdgeStyle;
+  edges.forEach(edge => {
+    const t = edge.from; edge.from = edge.to; edge.to = t;
+    if (Array.isArray(edge.customPoints)) edge.customPoints = edge.customPoints.slice().reverse();
+    if (Array.isArray(edge.manualBendPoints)) edge.manualBendPoints = edge.manualBendPoints.slice().reverse();
+    const es = edge.extStart; edge.extStart = edge.extEnd; edge.extEnd = es;
+    if (!edge.extStart) delete edge.extStart;
+    if (!edge.extEnd) delete edge.extEnd;
+    // 保存してある見た目の経路は、向きが変わると合わなくなるので捨てる
+    delete edge.savedPoints; delete edge.savedFromRect; delete edge.savedToRect; delete edge.savedEdgeStyle;
+  });
   saveHistory();
   updateUI();
   draw();
-  showToast("矢印の向きを入れ替えました");
+  showToast(edges.length > 1 ? edges.length + "本の矢印の向きを入れ替えました" : "矢印の向きを入れ替えました");
 }
 
 function resetSelectedEdgeToAuto() {

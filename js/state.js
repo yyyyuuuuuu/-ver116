@@ -36,9 +36,23 @@ const state = {
   nodes: [],
   edges: [],
 
-  selectedNodeIds: [],
-  selectedEdgeId: null,
-  selectionMode: null,         // {sig, withEdges} 「矢印も含める」の記録（選択が変わると自動で無効）
+  // 選択中のボックスと矢印。
+  // selectedNodeIds を入れ替えると、矢印の選択は自動で外れる（消し忘れを防ぐため）。
+  // 矢印も選ぶときは、そのあとに selectedEdgeId / selectedEdgeIds を入れる。
+  _selectedNodeIds: [],
+  selectedEdgeIds: [],
+  includeEdges: true,          // 「矢印も含める」：選んだボックスの間の矢印も選択に含めるか
+  get selectedNodeIds() { return this._selectedNodeIds; },
+  set selectedNodeIds(ids) {
+    this._selectedNodeIds = ids;
+    this.selectedEdgeIds = [];
+    this.includeEdges = true;
+  },
+  // 矢印を1本だけ選んでいるときの、その矢印のid（端や折れ点の丸を出す・形を直すのはこのときだけ）
+  get selectedEdgeId() {
+    return !this._selectedNodeIds.length && this.selectedEdgeIds.length === 1 ? this.selectedEdgeIds[0] : null;
+  },
+  set selectedEdgeId(id) { this.selectedEdgeIds = id ? [id] : []; },
 
   // 矢印の描き方：'straight'（直線）または 'orthogonal'（縦横4方向・直角に曲がる）
   edgeStyle: "orthogonal",

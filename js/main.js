@@ -75,7 +75,6 @@ function startLayoutPrep() {
   setTool("select");
   layoutPrepActive = true;
   state.selectedNodeIds = [];
-  state.selectedNodeId = null;
   document.getElementById("layoutPrepBanner").classList.add("show");
   updateLayoutPrepText();
   updateSelectionInfo();
@@ -114,7 +113,6 @@ document.getElementById("layoutPrepRun")
     const keep = state.selectedNodeIds.slice();
     endLayoutPrep();
     state.selectedNodeIds = [];
-    state.selectedNodeId = null;
     // ボックスが多いと数秒かかるので、先に「配置中」と出してから計算を始める
     showToast("自動配置しています…（選んだ" + keep.length + "個は動かしません）");
     setTimeout(() => autoLayout(keep), 50);
@@ -463,14 +461,14 @@ document.getElementById("addArrowBoxBtn").addEventListener("click", () => {
 /* 選んだものに合わせて、上の操作バーの中身を出し分ける */
 var contextBarSig = "";
 function updateContextBar() {
-  const withEdges = selectionWithEdges();
-  const sig = state.selectedNodeIds.length + "|" + (state.selectedEdgeId || "") + "|" + withEdges;
+  const withEdges = state.includeEdges;
+  const sig = state.selectedNodeIds.length + "|" + state.selectedEdgeIds.length + "|" + withEdges;
   if (sig === contextBarSig) return;
   contextBarSig = sig;
   const box = document.getElementById("cbBox"), edge = document.getElementById("cbEdge");
   if (!box || !edge) return;
-  box.hidden = !(state.selectedNodeIds.length > 0 && !state.selectedEdgeId);
-  edge.hidden = !state.selectedEdgeId;
+  box.hidden = !state.selectedNodeIds.length;
+  edge.hidden = !state.selectedEdgeIds.length;
   // 「矢印も含める」は、2個以上選んだときだけ出す
   const we = document.getElementById("withEdgesBtn");
   we.hidden = state.selectedNodeIds.length < 2;

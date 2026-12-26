@@ -235,31 +235,31 @@ function toggleDashedMode() {
 function updateDashedButton() {
   const btn = document.getElementById("edgeDashedBtn");
   if (!btn) return;
-  const edge = state.edges.find(e => e.id === state.selectedEdgeId);
-  const dashed = edge ? !!edge.dashed : !!state.dashedMode;
+  const edges = state.edges.filter(e => state.selectedEdgeIds.includes(e.id));
+  const dashed = edges.length ? edges.every(e => e.dashed) : !!state.dashedMode;
   btn.textContent = dashed ? "┅ 矢印：点線" : "━ 矢印：実線";
   const cb = document.getElementById("edgeDashedCbBtn");
   if (cb) cb.textContent = dashed ? "━ 実線にする" : "┅ 点線にする";
-  btn.title = edge
+  btn.title = edges.length
     ? "選択中の矢印を実線⇔点線に切り替えます"
     : "押すと点線モード（これから引く矢印がすべて点線）の入／切。矢印を選んでから押すと、その矢印だけ切り替わります";
 }
 
 function toggleSelectedEdgeDashed() {
-  if (!state.selectedEdgeId) {
+  const edges = state.edges.filter(e => state.selectedEdgeIds.includes(e.id));
+  if (!edges.length) {
     toggleDashedMode();
     return;
   }
 
-  const edge = state.edges.find(e => e.id === state.selectedEdgeId);
-  if (!edge) return;
-
-  edge.dashed = !edge.dashed;
+  // 点線と実線が混ざっているときは、まず全部を点線にそろえる
+  const dashed = !edges.every(e => e.dashed);
+  edges.forEach(e => { e.dashed = dashed; });
 
   saveHistory();
   updateDashedButton();
   draw();
-  showToast(edge.dashed ? "点線に切り替えました" : "実線に切り替えました");
+  showToast((edges.length > 1 ? edges.length + "本の矢印を" : "") + (dashed ? "点線に切り替えました" : "実線に切り替えました"));
 }
 
 /* =========================================================
@@ -2063,7 +2063,7 @@ function drawEdges(ctx, scale, opts) {
   state.renderedExtPoints = extMap;
   for (const { edge, points } of drawList) {
     if (opts && opts.only && !opts.only.has(edge.id)) continue; // 指定した矢印だけ描く
-    const isSelected = state.selectedEdgeId === edge.id || isEdgeInGroupSelection(edge);
+    const isSelected = state.selectedEdgeIds.includes(edge.id);
     const jumps = crossings.get(edge.id) || [];
 
     drawPolylineArrow(ctx, scale, points, edge.dashed, isSelected, jumps, !!edge.extEnd);

@@ -221,7 +221,7 @@ function updateUI() {
 
   const hasSelection = state.selectedNodeIds.length > 0;
   document.getElementById("deleteBtn").disabled = !hasSelection &&
-    !state.selectedEdgeId;
+    !state.selectedEdgeIds.length;
 
   renderProblemList();
 }
@@ -230,7 +230,7 @@ function updateUI() {
 function updateSelectionInfo() {
   const info = document.getElementById("selectionInfo");
   if (!info) return;
-  const count = state.selectedNodeIds.length;
+  const count = state.selectedNodeIds.length, edgeCount = state.selectedEdgeIds.length;
   if (layoutPrepActive) {
     // クリックで選択が増えるだけ（矢印は作られない）
     info.textContent = "動かしたくないボックスを選んでください";
@@ -238,6 +238,8 @@ function updateSelectionInfo() {
     info.textContent = "ドラッグで画面を移動";
   } else if (count > 1) {
     info.textContent = count + "個選択中：ドラッグでまとめて移動";
+  } else if (count + edgeCount > 1) {
+    info.textContent = (count ? "ボックス1個と" : "") + "矢印" + edgeCount + "本を選択中";
   } else if (count === 1) {
     info.textContent = "別のボックスをクリックすると矢印作成";
   } else {

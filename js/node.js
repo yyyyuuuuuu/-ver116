@@ -281,15 +281,16 @@ function editNode(node) {
 function deleteSelected() {
   const selectedIds = new Set(state.selectedNodeIds);
 
-  if (state.selectedEdgeId) {
-    state.edges = state.edges.filter(
-      e => e.id !== state.selectedEdgeId
-    );
+  // 選んだ矢印を消す（選んだボックスの間の矢印は、下でボックスといっしょに消える）
+  const edgeIds = new Set(state.edges
+    .filter(e => state.selectedEdgeIds.includes(e.id) && !isEdgeBetweenSelected(e)).map(e => e.id));
+  state.edges = state.edges.filter(e => !edgeIds.has(e.id));
+  if (selectedIds.size === 0 && edgeIds.size) {
     state.selectedEdgeId = null;
     saveHistory();
     updateUI();
     draw();
-    showToast("矢印を削除しました");
+    showToast(edgeIds.size > 1 ? edgeIds.size + "本の矢印を削除しました" : "矢印を削除しました");
     return;
   }
 
