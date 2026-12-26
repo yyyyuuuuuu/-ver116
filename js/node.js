@@ -424,6 +424,7 @@ function applyFontSizes(nodes, sizeFor) {
 
   // 矢印の形は変えず、ボックスにつながるように端だけ伸び縮みさせる
   const snap = snapshotEdgesForResize(new Set(targets.map(n => n.id)));
+
   let grows = false;
 
   targets.forEach(node => {
@@ -433,16 +434,14 @@ function applyFontSizes(nodes, sizeFor) {
     scaleNodeInPlace(node, factor);
   });
 
-  // 小さくするだけなら、ボックスは重ならないので位置の押し出しはしない
-  // （押し出すと矢印の形が変わってしまう）
   if (grows) {
-    targets.forEach(node => {
-      resolveNodeConstraints(node, state.nodes.filter(n => n.id !== node.id));
-    });
-    resolveAllNodesVsEdges();
-    enforceAllMinimumEdgeLengths();
+    // 大きくするとき：ボックスのサイズだけを変える。ボックスの押し出しも矢印の引き直しもしない
+    // （ボックスどうしが重なったり、矢印がボックスの下を通ったりしてもそのままにする）
+    const notFrozen = freezeEdgeRoutes();
+    refitEdgesAfterResize(snap.filter(sn => notFrozen.has(sn.id)));
+  } else {
+    refitEdgesAfterResize(snap);
   }
-  refitEdgesAfterResize(snap);
 
   saveHistory();
   updateUI();
@@ -482,7 +481,7 @@ function selectedFontTarget() {
   return r ? r.value : "all";
 }
 
-// 対象を切り替えたとき：個数と今の文字サイズを表示し、入力欄に今の大きさを入れる
+// 対象を切り替えたとき：現在の文字サイズを表示し、入力欄に今の大きさを入れる
 function refreshFontSizeModal() {
   const nodes = fontTargetNodes(selectedFontTarget());
   const info = document.getElementById("fontTargetInfo");
@@ -490,7 +489,7 @@ function refreshFontSizeModal() {
   if (!nodes.length) {
     info.textContent = "対象のボックスがありません";
   } else {
-    info.textContent = "対象 " + nodes.length + "個（今の文字サイズ " + formatFontSizeRange(nodes) + "）";
+    info.textContent = "現在の文字サイズ：" + formatFontSizeRange(nodes);
     input.value = formatPx(nodeFontSizeOf(nodes[0]));
   }
 }
@@ -529,8 +528,12 @@ function applyFontSizeModal() {
   }
   const px = Math.max(FONT_SIZE_MIN_PX, Math.min(FONT_SIZE_MAX_PX, v));
   closeFontSizeModal();
-  if (applyFontSizes(nodes, () => px)) {
-    const label = target === "box" ? "ボックス" : target === "arrowBox" ? "矢印付きボックス" : "すべてのボックス";
-    showToast(label + "の文字サイズを" + formatPx(px) + "pxにしました");
-  }
+  showToast("文字サイズを変更しています…");
+  // 先に画面を閉じて「変更しています」を表示してから計算する（大きい図では少し時間がかかるため）
+  setTimeout(() => {
+    if (applyFontSizes(nodes, () => px)) {
+      const label = target === "box" ? "ボックス" : target === "arrowBox" ? "矢印付きボックス" : "すべてのボックス";
+      showToast(label + "の文字サイズを" + formatPx(px) + "pxにしました");
+    }
+  }, 50);
 }

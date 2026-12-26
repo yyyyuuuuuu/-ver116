@@ -363,7 +363,17 @@ function polylineHitsRect(pts, r) {
   return false;
 }
 
+// 文字サイズを大きくしたときに形を固定した矢印か（両端のボックスがそのときのままなら有効）
+function isRouteFrozen(edge, fromNode, toNode) {
+  return !!(edge && edge.savedAsIs && edge.savedPoints && edge.savedPoints.length > 1 &&
+    edge.savedEdgeStyle === state.edgeStyle &&
+    rectMatchesSaved(fromNode, edge.savedFromRect) &&
+    rectMatchesSaved(toNode, edge.savedToRect));
+}
+
 function computeEdgePointsRaw(fromNode, toNode, edgeId, sideAssignments) {
+  const frozen = edgeId != null ? state.edges.find(x => x.id === edgeId) : null;
+  if (isRouteFrozen(frozen, fromNode, toNode)) return frozen.savedPoints.map(p => ({ x: p.x, y: p.y }));
   const pts = computeBaseEdgePoints(fromNode, toNode, edgeId, sideAssignments);
   if (state.edgeStyle !== "orthogonal" || pts.length < 2) return pts;
   // 最後の安全装置：端の線がボックスの面に沿って走っていたり、面の中から出ていたり
@@ -2002,7 +2012,8 @@ function computeFinalEdgeList() {
     if (!from || !to) continue;
 
     const points = computeEdgePoints(from, to, edge.id, sideAssignments);
-    edgeList.push({ edge, points });
+    // frozen：形を固定した矢印は、下の間隔調整でも動かさない
+    edgeList.push({ edge, points, frozen: isRouteFrozen(edge, from, to) });
   }
 
   // 直線モードのときは、たまたま一直線上に重なって見える矢印同士を
@@ -2168,7 +2179,7 @@ function separateStraightEdges(edgeList, minGap) {
 
   for (const item of edgeList) {
     const s = shift.get(item.edge.id);
-    if (!s) continue;
+    if (!s || item.frozen) continue;
     item.points = item.points.map(p => ({ x: p.x + s.dx, y: p.y + s.dy }));
   }
 }
@@ -2243,7 +2254,7 @@ function feasibleShift(item, segIndex, axis, amount) {
 // 自動の矢印で、接続点を同じ面の上で滑らせられるときだけずらせる
 function segCanMove(item, idx) {
   const e = item.edge;
-  if (e.extStart || e.extEnd) return false;
+  if (item.frozen || e.extStart || e.extEnd) return false;
   if (isInternalSegment(item.points, idx)) return true;
   return !e.customPoints && item.points.length >= 3;
 }
@@ -2580,7 +2591,7 @@ function resolveCrowdedSegments(edgeList, minGap) {
   };
   // 最後の手段として、手で整えた矢印の端の区間も、接続点を同じ面の上で滑らせて動かしてよい
   const canMove = (item, idx) => segCanMove(item, idx) ||
-    (!item.edge.extStart && !item.edge.extEnd && item.points.length >= 3);
+    (!item.frozen && !item.edge.extStart && !item.edge.extEnd && item.points.length >= 3);
   const overlap = (a, b) => Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo);
   const failed = new Set();
   const draggedId = state.edgeDragging ? state.dragEdgeId : (state.edgeHandleDrag ? state.edgeHandleDrag.edgeId : null);

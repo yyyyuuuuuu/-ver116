@@ -42,7 +42,7 @@ function buildEdgeSavedPointsSnapshot() {
     const to = state.nodes.find(n => n.id === edge.to);
     if (!from || !to) continue;
     const points = computeEdgePoints(from, to, edge.id, sideAssignments);
-    edgeList.push({ edge, from, to, points });
+    edgeList.push({ edge, from, to, points, frozen: isRouteFrozen(edge, from, to) });
   }
 
   if (state.edgeStyle !== "orthogonal") {
@@ -137,7 +137,7 @@ function importJSON(file) {
       // その再現をやめて今のルールで引き直す（より直線に近くなる）
       state.edges.forEach(edge => {
         const pts = edge.savedPoints;
-        if (!pts || pts.length < 4) return;
+        if (!pts || pts.length < 4 || edge.savedAsIs) return;
         for (let i = 1; i < pts.length - 2; i++) {
           const len = Math.abs(pts[i].x - pts[i + 1].x) + Math.abs(pts[i].y - pts[i + 1].y);
           if (len < 12) { edge.savedPoints = null; break; }

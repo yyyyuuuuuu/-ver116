@@ -618,7 +618,7 @@ function buildClipPayload() {
   const edges = boxesOnly ? [] : state.edges.filter(e => ids.has(e.from) && ids.has(e.to));
   const clean = JSON.parse(JSON.stringify({ nodes, edges }));
   clean.edges.forEach(e => {
-    delete e.savedPoints; delete e.savedFromRect; delete e.savedToRect; delete e.savedEdgeStyle;
+    delete e.savedPoints; delete e.savedFromRect; delete e.savedToRect; delete e.savedEdgeStyle; delete e.savedAsIs;
   });
   return { app: CLIP_APP, version: 1, nodes: clean.nodes, edges: clean.edges };
 }
@@ -2592,6 +2592,55 @@ function snapshotEdgesForResize(nodeIds) {
     });
   }
   return snap;
+}
+
+// 経路 pts の始点を、ボックス nd の今の枠の上に合わせる（線の位置と形は変えず、
+// 端の線を縮める／延ばすだけ）。延ばしてもボックスに届かないときは null。
+function fitRouteStartToBox(pts, nd) {
+  const inside = p => p.x >= nd.x && p.x <= nd.x + nd.width && p.y >= nd.y && p.y <= nd.y + nd.height;
+  let k = 1;
+  while (k < pts.length && inside(pts[k])) k++;
+  if (k >= pts.length) return pts; // 全部がボックスの下に入っている：そのまま
+  const q = pts[k], dx = pts[k - 1].x - q.x, dy = pts[k - 1].y - q.y;
+  let t0 = 0, t1 = Infinity;
+  for (const [o, d, lo, hi] of [[q.x, dx, nd.x, nd.x + nd.width], [q.y, dy, nd.y, nd.y + nd.height]]) {
+    if (Math.abs(d) < 1e-6) {
+      if (o < lo || o > hi) return null;
+      continue;
+    }
+    t0 = Math.max(t0, Math.min((lo - o) / d, (hi - o) / d));
+    t1 = Math.min(t1, Math.max((lo - o) / d, (hi - o) / d));
+  }
+  if (t0 > t1) return null;
+  return [{ x: q.x + dx * t0, y: q.y + dy * t0 }, ...pts.slice(k)];
+}
+
+// 今表示している矢印の経路を、そのままの形で固定する（edge.savedAsIs）。
+// 両端のボックスを動かす・矢印を手で直すなどすると、固定は自然に外れる。
+// 固定できなかった（端がボックスに届かない）矢印のidを返す。
+function freezeEdgeRoutes() {
+  syncArrowBoxes(); // 矢印付きボックスの位置を先に確定させる（あとで動くと固定が外れるため）
+  const notFrozen = new Set();
+  const rectOf = n => ({ x: n.x, y: n.y, width: n.width, height: n.height });
+  for (const e of state.edges) {
+    const pts = state.renderedEdgePoints && state.renderedEdgePoints.get(e.id);
+    const A = state.nodes.find(n => n.id === e.from);
+    const B = state.nodes.find(n => n.id === e.to);
+    if (!pts || pts.length < 2 || !A || !B) continue;
+    let out = fitRouteStartToBox(pts, A);
+    out = out && fitRouteStartToBox(out.slice().reverse(), B);
+    if (!out) {
+      notFrozen.add(e.id);
+      e.savedPoints = null;
+      continue;
+    }
+    e.savedPoints = out.reverse().map(p => ({ x: p.x, y: p.y }));
+    e.savedFromRect = rectOf(A);
+    e.savedToRect = rectOf(B);
+    e.savedEdgeStyle = state.edgeStyle;
+    e.savedAsIs = true;
+  }
+  return notFrozen;
 }
 
 function refitEdgesAfterResize(snap) {
