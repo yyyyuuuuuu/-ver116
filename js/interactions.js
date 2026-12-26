@@ -537,7 +537,8 @@ function finishMarqueeSelect() {
     width: Math.abs(w2.x - w1.x),
     height: Math.abs(w2.y - w1.y)
   });
-  setNodeSelection(state.marqueeAdditive ? [...new Set([...state.selectedNodeIds, ...ids])] : ids);
+  if (state.marqueeAdditive) setNodeSelection([...new Set([...state.selectedNodeIds, ...ids])], selectionWithEdges());
+  else setNodeSelection(ids);
 }
 
 // 範囲の中に完全に入っているボックスのid
@@ -563,55 +564,45 @@ function setNodeSelection(ids, withEdges = true) {
 function toggleNodeSelection(id) {
   setNodeSelection(state.selectedNodeIds.includes(id)
     ? state.selectedNodeIds.filter(x => x !== id)
-    : [...state.selectedNodeIds, id]);
+    : [...state.selectedNodeIds, id], selectionWithEdges());
 }
 
-function selectWithToast(ids, withEdges) {
+// すべてのボックスと、その間の矢印を選択する（「全選択」ボタン／Ctrl（⌘）＋A）
+function selectAll() {
   setTool("select");
-  if (ids.length === 0) {
-    showToast("範囲の中にボックスがありません");
+  if (!state.nodes.length) {
+    showToast("ボックスがありません");
     return;
   }
-  setNodeSelection(ids, withEdges);
-  const idSet = new Set(ids);
-  const ec = state.edges.filter(e => idSet.has(e.from) && idSet.has(e.to)).length;
-  showToast(withEdges
-    ? ids.length + "個のボックスと" + ec + "本の矢印を選択しました"
-    : ids.length + "個のボックスを選択しました");
+  setNodeSelection(state.nodes.map(n => n.id));
+  showToast(state.nodes.length + "個のボックスと" + state.edges.length + "本の矢印を選択しました");
 }
 
-// PDF出力範囲（PAGE_RECT）の中に完全に入っているボックスを
-// まとめて選択する。そのあと「サイズ拡大／縮小」ボタンや角の
-// つまみを使えば、範囲内の文字を一括で拡大縮小できる。
-function selectAllInPageRect() {
-  selectWithToast(nodeIdsInRect(PAGE_RECT), false);
-}
-
-// PDF範囲内のボックスと、その間をつなぐ矢印をまとめて選択する
-function selectEverythingInPageRect() {
-  selectWithToast(nodeIdsInRect(PAGE_RECT), true);
+// 「矢印も含める」の切り替え：選んだボックスの間の矢印を、選択に含めるかどうか
+function toggleSelectionEdges() {
+  setNodeSelection(state.selectedNodeIds, !selectionWithEdges());
 }
 
 function selectionSignature() {
   return state.selectedNodeIds.slice().sort().join(",");
 }
 
-// 「全選択」で矢印も選択した状態が、今も有効か（選択が変わっていれば無効）
-function groupSelectionWithEdges() {
+// 選んだボックスの間の矢印も、選択に含めるか。
+// 外せるのは「矢印も含める」を切ったときだけで、選び直すと「含める」に戻る
+function selectionWithEdges() {
   const m = state.selectionMode;
-  return !!(m && m.withEdges && state.selectedNodeIds.length &&
-    m.sig === selectionSignature());
+  return !(m && !m.withEdges && m.sig === selectionSignature());
 }
 
 function isEdgeInGroupSelection(edge) {
-  if (!groupSelectionWithEdges()) return false;
+  if (!selectionWithEdges()) return false;
   return state.selectedNodeIds.includes(edge.from) &&
     state.selectedNodeIds.includes(edge.to);
 }
 
 /* ---------- コピー＆ペースト ----------
    Ctrl+C：選択中のボックスと、その両端が選択に含まれる矢印をコピー
-   （「ボックス全選択」直後はボックスのみ）。Ctrl+V：貼り付け。
+   （「矢印も含める」を外しているときはボックスのみ）。Ctrl+V：貼り付け。
    クリップボードにJSONテキストを入れるので、別のHTMLファイルとして
    開いた関連図アプリにもそのまま貼り付けられる。 */
 const CLIP_APP = "kanri-zu-clipboard";
@@ -662,9 +653,7 @@ function buildClipPayload() {
   const ids = new Set(state.selectedNodeIds);
   if (ids.size === 0) return null;
   const nodes = state.nodes.filter(n => ids.has(n.id));
-  const m = state.selectionMode;
-  const boxesOnly = m && !m.withEdges && m.sig === selectionSignature();
-  const edges = boxesOnly ? [] : state.edges.filter(e => ids.has(e.from) && ids.has(e.to));
+  const edges = selectionWithEdges() ? state.edges.filter(e => ids.has(e.from) && ids.has(e.to)) : [];
   const clean = JSON.parse(JSON.stringify({ nodes, edges }));
   clean.edges.forEach(e => {
     delete e.savedPoints; delete e.savedFromRect; delete e.savedToRect; delete e.savedEdgeStyle; delete e.savedAsIs;
@@ -1731,7 +1720,7 @@ document.addEventListener("keydown", function(e) {
   // Ctrl（⌘）＋A：全部選択
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a" && !isTypingOrModalOpen()) {
     e.preventDefault();
-    if (state.nodes.length) selectWithToast(state.nodes.map(n => n.id), true);
+    selectAll();
     return;
   }
 

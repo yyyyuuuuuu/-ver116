@@ -38,7 +38,7 @@ const state = {
 
   selectedNodeIds: [],
   selectedEdgeId: null,
-  selectionMode: null,         // {sig, withEdges} 「全選択」系ボタンの記録（選択が変わると自動で無効）
+  selectionMode: null,         // {sig, withEdges} 「矢印も含める」の記録（選択が変わると自動で無効）
 
   // 矢印の描き方：'straight'（直線）または 'orthogonal'（縦横4方向・直角に曲がる）
   edgeStyle: "orthogonal",

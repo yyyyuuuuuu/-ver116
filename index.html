@@ -62,8 +62,7 @@
       <div class="rail-caption">選ぶ・動かす</div>
       <button class="rail-btn active" id="selectToolBtn" title="空白をドラッグで囲んで選択。Shift＋クリックで1個ずつ追加／解除。選んだものはドラッグでまとめて移動"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6Z"/></svg><span>選択</span></button>
       <button class="rail-btn" id="handToolBtn" title="ドラッグで画面を動かします（「選択」のままでも、スペースキーを押しながらドラッグ、または二本指スワイプで動かせます）">✋<span>手のひら</span></button>
-      <button class="rail-btn" id="selectEverythingBtn" title="PDF出力範囲の中のボックスと矢印をすべて選択します">🔲<span>PDF範囲内を<br>全選択</span></button>
-      <button class="rail-btn" id="selectPageRectBtn" title="PDF出力範囲の中のボックスをすべて選択します">🔲<span>PDF範囲内の<br>ボックス全選択</span></button>
+      <button class="rail-btn" id="selectAllBtn" title="すべてのボックスと矢印を選択します（Ctrl（⌘）＋A）">🔲<span>全選択</span></button>
 
       <div class="rail-caption">矢印・表示</div>
       <button class="rail-btn" id="edgeStyleBtn" title="矢印の形を、直線／直角（縦横に曲がる）で切り替えます">📐 矢印：直角</button>
@@ -99,6 +98,7 @@
           <button class="cb-btn" id="groupBtn" title="選択した2つ以上のボックスをグループにします">▣ グループ</button>
           <span class="cb-sep"></span>
           <button class="cb-btn" id="copyBtn" title="選択したボックスと、その間の矢印をコピーします（Ctrl＋C）">📋 コピー</button>
+          <button class="cb-btn" id="withEdgesBtn" title="選んだボックスの間の矢印も、いっしょに選択・コピーするかどうか" hidden>☑ 矢印も含める</button>
         </div>
         <div class="cb-group" id="cbEdge" hidden>
           <button class="cb-btn" id="reverseEdgeBtn" title="選択した矢印の向き（始点と終点）を入れ替えます">⇄ 向きを変える</button>
@@ -174,7 +174,6 @@
           ・空白をドラッグ：囲んだボックスをまとめて選択（ボックス全体が入ったものだけ）。Shiftを押しながらだと、今の選択に追加<br>
           ・Shift＋クリック：ボックスを1個ずつ選択に追加／解除<br>
           ・選んだボックスをドラッグ：まとめて移動（間の矢印もいっしょに動く）<br>
-          ・Ctrl（⌘）＋A：すべて選択<br>
           ・スペースキーを押しながらドラッグ／二本指スワイプ／「✋手のひら」ボタン：画面を移動<br>
           ・矢印本体をクリック：矢印を選択（もう一度クリックで解除）<br>
           ・矢印を選択して「┅矢印：点線切替」または←→キーで実線⇔点線を切替<br>
@@ -193,8 +192,8 @@
           ・「📐矢印」ボタンで直線⇔直角（縦横4方向）を切替<br>
           ・「🔍サイズ拡大／縮小」または選択中の外枠の角をドラッグで、
           ボックス（＋文字）のサイズを変更（角のつまみは1個だけ選んでいる時）。複数選択中は「サイズ拡大／縮小」ボタンでまとめて変更<br>
-          ・「🔲PDF範囲内のボックス全選択」でPDF出力範囲内の全ボックスを選択
-          （まとめて拡大縮小する時に便利）
+          ・「🔲全選択」：すべてのボックスと矢印を選択（Ctrl（⌘）＋Aと同じ）<br>
+          ・2個以上選んで、上の「☑ 矢印も含める」を外すと、ボックスだけの選択になります（ボックスだけをコピーしたい時に便利）
         </div>
     <div class="modal-actions">
       <button class="confirm" id="guideCloseBtn">閉じる</button>

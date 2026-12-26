@@ -157,8 +157,11 @@ document.getElementById("copyBtn")
 document.getElementById("pasteFloat")
   .addEventListener("click", () => { pasteFromClipboard(); hidePasteFloat(); });
 
-document.getElementById("selectEverythingBtn")
-  .addEventListener("click", selectEverythingInPageRect);
+document.getElementById("selectAllBtn")
+  .addEventListener("click", selectAll);
+
+document.getElementById("withEdgesBtn")
+  .addEventListener("click", toggleSelectionEdges);
 
 // 文字サイズ変更：対象を選び、px で入力する画面
 document.getElementById("fontSizeBtn").addEventListener("click", openFontSizeModal);
@@ -177,9 +180,6 @@ window.addEventListener("keydown", (e) => {
     closeFontSizeModal();
   }
 });
-
-document.getElementById("selectPageRectBtn")
-  .addEventListener("click", selectAllInPageRect);
 
 document.getElementById("edgeDashedBtn")
   .addEventListener("click", toggleSelectedEdgeDashed);
@@ -463,11 +463,17 @@ document.getElementById("addArrowBoxBtn").addEventListener("click", () => {
 /* 選んだものに合わせて、上の操作バーの中身を出し分ける */
 var contextBarSig = "";
 function updateContextBar() {
-  const sig = state.selectedNodeIds.length + "|" + (state.selectedEdgeId || "");
+  const withEdges = selectionWithEdges();
+  const sig = state.selectedNodeIds.length + "|" + (state.selectedEdgeId || "") + "|" + withEdges;
   if (sig === contextBarSig) return;
   contextBarSig = sig;
   const box = document.getElementById("cbBox"), edge = document.getElementById("cbEdge");
   if (!box || !edge) return;
   box.hidden = !(state.selectedNodeIds.length > 0 && !state.selectedEdgeId);
   edge.hidden = !state.selectedEdgeId;
+  // 「矢印も含める」は、2個以上選んだときだけ出す
+  const we = document.getElementById("withEdgesBtn");
+  we.hidden = state.selectedNodeIds.length < 2;
+  we.textContent = (withEdges ? "☑" : "☐") + " 矢印も含める";
+  we.setAttribute("aria-pressed", withEdges);
 }
