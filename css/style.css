@@ -16,6 +16,7 @@
   --accent-light: #eef1ff;
   --danger: #d64545;
   --canvas: #ffffff;
+  --sidebar-width: 152px;
 }
 
 body {
@@ -203,9 +204,9 @@ button {
 }
 
 .sidebar {
-  width: 104px;
+  width: var(--sidebar-width);
   flex-shrink: 0;
-  padding: 6px 4px 14px;
+  padding: 8px 8px 14px;
   background: var(--panel);
   border-right: 1px solid var(--border);
   overflow-y: auto;
@@ -217,20 +218,20 @@ button {
 }
 
 .rail-group {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 /* グループの見出し（押すと開閉） */
 .rail-caption {
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px;
-  margin-bottom: 4px;
+  gap: 5px;
+  padding: 4px 7px;
+  margin-bottom: 6px;
   border-radius: 5px;
   background: #ecebfa;
   color: #34315f;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -245,7 +246,7 @@ button {
 
 .rail-caption::before {
   content: "▼";
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .rail-group:not([open]) > .rail-caption::before {
@@ -265,7 +266,7 @@ button {
 .rail-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 6px;
 }
 
 .rail-btn {
@@ -275,7 +276,7 @@ button {
   justify-content: center;
   gap: 3px;
   min-width: 0;
-  min-height: 52px;
+  min-height: 56px;
   padding: 4px 0;
   border: 1px solid var(--border);
   background: var(--panel);
@@ -294,8 +295,8 @@ button {
 }
 
 .rail-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -315,7 +316,7 @@ button {
 }
 
 .rail-btn span {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -333,7 +334,7 @@ button {
 /* 看護問題の候補を出すパネル（レールの右に重なって開く） */
 .problem-panel {
   position: absolute;
-  left: 104px;
+  left: var(--sidebar-width);
   top: 0;
   bottom: 0;
   width: 260px;
