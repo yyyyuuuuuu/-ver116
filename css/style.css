@@ -16,7 +16,7 @@
   --accent-light: #eef1ff;
   --danger: #d64545;
   --canvas: #ffffff;
-  --sidebar-width: 152px;
+  --sidebar-width: 270px;
 }
 
 body {
@@ -206,7 +206,7 @@ button {
 .sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0;
-  padding: 8px 8px 14px;
+  padding: 12px 12px 14px;
   background: var(--panel);
   border-right: 1px solid var(--border);
   overflow-y: auto;
@@ -231,7 +231,7 @@ button {
   border-radius: 5px;
   background: #ecebfa;
   color: #34315f;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -266,7 +266,12 @@ button {
 .rail-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 8px;
+}
+
+/* 横に3個並べるグループ */
+.rail-grid.three {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .rail-btn {
@@ -276,7 +281,7 @@ button {
   justify-content: center;
   gap: 3px;
   min-width: 0;
-  min-height: 56px;
+  min-height: 60px;
   padding: 4px 0;
   border: 1px solid var(--border);
   background: var(--panel);
@@ -290,13 +295,13 @@ button {
 .rail-btn.wide {
   grid-column: 1 / -1;
   flex-direction: row;
-  gap: 6px;
-  min-height: 32px;
+  gap: 8px;
+  min-height: 36px;
 }
 
 .rail-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   fill: none;
   stroke: currentColor;
@@ -306,8 +311,8 @@ button {
 }
 
 .rail-btn.wide svg {
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
 }
 
 .rail-btn b {
@@ -316,7 +321,7 @@ button {
 }
 
 .rail-btn span {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.25;
   white-space: nowrap;
 }
