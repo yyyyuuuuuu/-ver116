@@ -380,10 +380,7 @@ function init() {
 
   // 前回の自動保存があれば、その続きから始める
   const restored = loadAutosave();
-  if (restored) {
-    const btn = document.getElementById("edgeStyleBtn");
-    if (btn) btn.textContent = state.edgeStyle === "straight" ? "📐 矢印：直線" : "📐 矢印：直角";
-  }
+  updateEdgeStyleButton();
 
   // 初期状態を履歴の起点にする
   state.history = [];

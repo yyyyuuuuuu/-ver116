@@ -205,28 +205,67 @@ button {
 .sidebar {
   width: 104px;
   flex-shrink: 0;
-  padding: 6px 8px 14px;
+  padding: 6px 4px 14px;
   background: var(--panel);
   border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
   overflow-y: auto;
+  scrollbar-width: none; /* スクロールバーの幅でボタンの文字が入らなくなるのを防ぐ（スクロールはできる） */
 }
 
 .sidebar.collapsed {
   display: none;
 }
 
-.rail-caption {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--muted);
-  margin: 12px 2px 5px;
-  letter-spacing: 0.04em;
+.rail-group {
+  margin-bottom: 8px;
 }
 
-.rail-caption:first-child {
-  margin-top: 4px;
+/* グループの見出し（押すと開閉） */
+.rail-caption {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  margin-bottom: 4px;
+  border-radius: 5px;
+  background: #ecebfa;
+  color: #34315f;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+
+.rail-caption::-webkit-details-marker {
+  display: none;
+}
+
+.rail-caption::before {
+  content: "▼";
+  font-size: 7px;
+}
+
+.rail-group:not([open]) > .rail-caption::before {
+  transform: rotate(-90deg);
+}
+
+.rail-caption:hover {
+  background: #dfddf6;
+}
+
+/* 閉じたグループの中に、オンのボタンがあるとき */
+.rail-group:not([open]):has(.rail-btn.active) > .rail-caption {
+  background: var(--accent);
+  color: #fff;
+}
+
+.rail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
 }
 
 .rail-btn {
@@ -234,24 +273,51 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  width: 100%;
-  min-height: 44px;
-  margin-bottom: 4px;
-  padding: 5px 3px;
-  border: 1px solid transparent;
-  background: transparent;
+  gap: 3px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  background: var(--panel);
   color: var(--text);
-  border-radius: 9px;
-  font-size: 15px;
-  line-height: 1.2;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(32,37,43,0.08);
   text-align: center;
+}
+
+/* 横長のボタン：アイコンの右に文字 */
+.rail-btn.wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.rail-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rail-btn.wide svg {
+  width: 17px;
+  height: 17px;
+}
+
+.rail-btn b {
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .rail-btn span {
   font-size: 10px;
-  color: var(--muted);
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .rail-btn:hover {
@@ -262,15 +328,6 @@ button {
   background: var(--accent-light);
   border-color: var(--accent);
   color: var(--accent);
-}
-
-.rail-btn.active span {
-  color: var(--accent);
-}
-
-#edgeStyleBtn,
-#edgeDashedBtn {
-  font-size: 11px;
 }
 
 /* 看護問題の候補を出すパネル（レールの右に重なって開く） */

@@ -205,16 +205,21 @@ function toggleEdgeStyle() {
     return;
   }
   state.edgeStyle = state.edgeStyle === "straight" ? "orthogonal" : "straight";
-
-  const btn = document.getElementById("edgeStyleBtn");
-  btn.textContent = state.edgeStyle === "straight" ? "📐 矢印：直線" : "📐 矢印：直角";
-
+  updateEdgeStyleButton();
   draw();
   showToast(
     state.edgeStyle === "straight"
       ? "矢印を直線にしました"
       : "矢印を縦横4方向・直角に曲がる形にしました"
   );
+}
+
+// 左の「直角／直線」ボタンの絵と文字を、今の状態に合わせる
+function updateEdgeStyleButton() {
+  const btn = document.getElementById("edgeStyleBtn");
+  const straight = state.edgeStyle === "straight";
+  btn.querySelector("path").setAttribute("d", straight ? "M5 19L19 5" : "M6 5v14h14");
+  btn.querySelector("span").textContent = straight ? "直線" : "直角";
 }
 
 // 選択中の矢印を実線⇔点線に切り替える
@@ -237,7 +242,8 @@ function updateDashedButton() {
   if (!btn) return;
   const edges = state.edges.filter(e => state.selectedEdgeIds.includes(e.id));
   const dashed = edges.length ? edges.every(e => e.dashed) : !!state.dashedMode;
-  btn.textContent = dashed ? "┅ 矢印：点線" : "━ 矢印：実線";
+  btn.querySelector("path").setAttribute("stroke-dasharray", dashed ? "2 4" : "none");
+  btn.querySelector("span").textContent = dashed ? "点線" : "実線";
   const cb = document.getElementById("edgeDashedCbBtn");
   if (cb) cb.textContent = dashed ? "━ 実線にする" : "┅ 点線にする";
   btn.title = edges.length

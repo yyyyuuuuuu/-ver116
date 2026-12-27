@@ -121,7 +121,7 @@ function updateToolButtons() {
 
 // 「●切り替えポイント」の流れ
 //  ・矢印を選択してから押す　　→「編集」：折れ点を1つ以上クリック→もう一度押して確定
-//  ・新しい矢印は「➡ 矢印を作る」ボタンで作る（下の arrowDraw の流れ）
+//  ・新しい矢印は「矢印を作る」ボタンで作る（下の arrowDraw の流れ）
 //  ・Escで中止（何も変更しない）／Backspaceで直前の点を取り消し
 //  ・0点のまま確定：新規なら何も作らず中止、編集なら指定済みの折れ点を解除
 function enterBendPointMode() {
@@ -131,7 +131,7 @@ function enterBendPointMode() {
     state.bendDraft = { mode: "edit", edgeId: edge.id, fromId: edge.from, toId: edge.to, points: [], stage: "points" };
     showToast("折れ曲げたい位置を順にクリック→もう一度ボタンで確定（0点で確定すると解除）");
   } else {
-    showToast("矢印を1本だけ選んでから押してください（新しい矢印は「➡ 矢印を作る」で作れます）");
+    showToast("矢印を1本だけ選んでから押してください（新しい矢印は「矢印を作る」で作れます）");
     return;
   }
 
@@ -244,8 +244,7 @@ function finishBendDraft() {
     exitBendPointMode();
     if (state.edgeStyle !== "orthogonal") {
       state.edgeStyle = "orthogonal";
-      const btn = document.getElementById("edgeStyleBtn");
-      if (btn) btn.textContent = "📐 矢印：直角";
+      updateEdgeStyleButton();
     }
     addEdge(d.fromId, d.toId, state.dashedMode, points);
     if (state.edges.length > before) {
@@ -3028,8 +3027,7 @@ function toggleArrowDraw() {
   const from = state.nodes.find(n => n.id === state.selectedNodeIds[0]) || null;
   if (state.edgeStyle !== "orthogonal") {
     state.edgeStyle = "orthogonal";
-    const eb = document.getElementById("edgeStyleBtn");
-    if (eb) eb.textContent = "📐 矢印：直角";
+    updateEdgeStyleButton();
     showToast("矢印を直角にしました");
   }
   state.selectedEdgeId = null;
@@ -3341,7 +3339,7 @@ function handleArrowDrawClick(wx, wy) {
 }
 
 /* =========================================================
-   「➡ 矢印を作る」：まっすぐ引けないとき、ボックスを避けて目的の場所まで引く
+   「矢印を作る」：まっすぐ引けないとき、ボックスを避けて目的の場所まで引く
    （縦横だけの経路を、曲がる回数が少なく、ボックスや既存の矢印を避けるように探す）
    ========================================================= */
 const DETOUR_BEND_COST = 30;
